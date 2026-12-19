@@ -22,11 +22,13 @@ import { Label } from "@/components/ui/label";
 import { LOCALES, tr, useLocale } from "@/lib/i18n";
 
 import { getStartPath } from "../lib/local-prefs";
+import { startGuestSession } from "../lib/guest-auth";
 import { supabase } from "../lib/supabase";
 
 import { AuthShowcase } from "./auth-showcase";
 
 const translateAuthError = (msg: string): string => {
+  if (msg.includes("Anonymous sign-ins are disabled")) return tr("auth.error.anonymousDisabled");
   if (msg.includes("Invalid login credentials")) return tr("auth.error.invalidCredentials");
   if (msg.includes("User already registered")) return tr("auth.error.alreadyRegistered");
   if (msg.includes("Password should be at least")) return tr("auth.error.passwordMinLength");
@@ -50,6 +52,8 @@ export const AuthForm = ({ mode: initialMode, next, compact = false }: AuthFormP
   const [showPassword, setShowPassword] = useState(false);
   const [message, setMessage] = useState<{ type: "error" | "success"; text: string } | null>(null);
   const [busy, setBusy] = useState(false);
+  const [guestBusy, setGuestBusy] = useState(false);
+  const anyBusy = busy || guestBusy;
 
   useEffect(() => {
     setCurrentMode(initialMode);
@@ -116,6 +120,23 @@ export const AuthForm = ({ mode: initialMode, next, compact = false }: AuthFormP
     }
   };
 
+  const tryAsGuest = async () => {
+    if (!compact) {
+      navigate("/try");
+      return;
+    }
+    setGuestBusy(true);
+    setMessage(null);
+    try {
+      const { destination } = await startGuestSession();
+      navigate(destination, { replace: true });
+    } catch (error) {
+      const raw = error instanceof Error ? error.message : tr("auth.error.network");
+      setMessage({ type: "error", text: translateAuthError(raw) });
+      setGuestBusy(false);
+    }
+  };
+
   const languageSwitch = (
     <div
       role="group"
@@ -149,8 +170,36 @@ export const AuthForm = ({ mode: initialMode, next, compact = false }: AuthFormP
   // Shared by the compact card and the full page.
   const formBody = (
     <>
+      {/* Quick Guest Demo CTA */}
+      <div className={compact ? "mb-4" : "mb-4 mt-6"}>
+        <Button
+          type="button"
+          onClick={() => void tryAsGuest()}
+          disabled={anyBusy}
+          className={`group flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-violet-600 to-indigo-600 font-semibold text-white shadow-md shadow-violet-600/20 transition-all hover:from-violet-700 hover:to-indigo-700 hover:shadow-lg active:scale-[0.99] ${
+            compact ? "h-10 text-xs sm:text-sm" : "h-11 text-sm"
+          }`}
+        >
+          {guestBusy ? (
+            <>
+              <Loader2 className="size-4 animate-spin" />
+              {tr("auth.tryGuestBusy")}
+            </>
+          ) : (
+            <>
+              <Sparkles className="size-4" />
+              {tr("auth.tryGuest")}
+              <ArrowRight className="size-4 transition-transform group-hover:translate-x-0.5" />
+            </>
+          )}
+        </Button>
+        <p className="mt-1.5 text-center text-[11px] text-muted-foreground">
+          {tr("auth.tryGuestHint")}
+        </p>
+      </div>
+
       {/* Mode Switcher Tabs */}
-      <div className={`grid grid-cols-2 rounded-xl bg-muted/60 p-1 text-xs font-semibold ${compact ? "mb-5" : "mb-5 mt-7 text-[13px]"}`}>
+      <div className={`grid grid-cols-2 rounded-xl bg-muted/60 p-1 text-xs font-semibold ${compact ? "mb-5" : "mb-5 text-[13px]"}`}>
         {(["sign-in", "sign-up"] as const).map((tab) => {
           const active = currentMode === tab;
           return (
@@ -183,6 +232,7 @@ export const AuthForm = ({ mode: initialMode, next, compact = false }: AuthFormP
           compact ? "h-10 text-xs sm:text-sm" : "h-11 text-sm"
         }`}
         onClick={google}
+        disabled={anyBusy}
       >
         <svg className="size-4 shrink-0" viewBox="0 0 24 24">
           <path
@@ -292,7 +342,7 @@ export const AuthForm = ({ mode: initialMode, next, compact = false }: AuthFormP
           className={`group w-full rounded-xl bg-violet-600 font-semibold text-white shadow-md shadow-violet-600/25 transition-all hover:bg-violet-700 hover:shadow-lg hover:shadow-violet-600/30 active:scale-[0.99] ${
             compact ? "h-10 text-xs sm:text-sm" : "h-11 text-sm"
           }`}
-          disabled={busy}
+          disabled={anyBusy}
         >
           {busy ? (
             <span className="flex items-center gap-2">

@@ -66,6 +66,7 @@ export const ConnectedApps = () => {
 
   const apps = inventory.data?.apps;
   const configured = inventory.data?.configured ?? true;
+  const isDemo = inventory.data?.demo === true;
   const isConnected = (slug: string) => apps?.[slug] === true;
 
   const items = useMemo<ConnectorCatalogItem[]>(() => {
@@ -90,6 +91,10 @@ export const ConnectedApps = () => {
   };
 
   const connect = async (slug: string) => {
+    if (isDemo) {
+      toast.info(tr("apps.demoSignInRequired"));
+      return;
+    }
     if (!start(slug)) return;
     // Mở tab ngay trong lúc bấm để trình duyệt không chặn popup; có link rồi mới chuyển hướng.
     const tab = window.open("", "_blank");
@@ -139,6 +144,13 @@ export const ConnectedApps = () => {
       return <span className="shrink-0 text-[11px] text-muted-foreground">{tr("apps.statusUnknown")}</span>;
     }
     if (isConnected(item.slug)) {
+      if (isDemo) {
+        return (
+          <Button type="button" size="sm" variant="ghost" onClick={openAssistant} className="h-8 shrink-0 cursor-pointer text-xs text-primary">
+            {tr("apps.openAssistant")}
+          </Button>
+        );
+      }
       return (
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
@@ -155,7 +167,14 @@ export const ConnectedApps = () => {
     }
     if (!configured) return null;
     return (
-      <Button type="button" size="sm" variant="outline" disabled={busy !== null} onClick={() => void connect(item.slug)} className="h-8 shrink-0 cursor-pointer text-xs">
+      <Button
+        type="button"
+        size="sm"
+        variant="outline"
+        disabled={busy !== null}
+        onClick={() => void connect(item.slug)}
+        className={`h-8 shrink-0 cursor-pointer text-xs ${isDemo ? "opacity-60" : ""}`}
+      >
         {tr("channels.connect")}
       </Button>
     );
@@ -195,6 +214,11 @@ export const ConnectedApps = () => {
         </div>
       </div>
 
+      {isDemo && (
+        <div role="status" className="rounded-xl border border-violet-500/20 bg-violet-500/10 px-3 py-2 text-xs leading-relaxed text-violet-800 dark:text-violet-200">
+          {tr("apps.demoBanner")}
+        </div>
+      )}
       {inventory.isError && <p className="text-xs text-muted-foreground">{tr("apps.loadError")} {retry(inventory.refetch)}</p>}
       {inventory.data && !inventory.data.configured && <p className="text-xs text-muted-foreground">{tr("apps.unconfigured")}</p>}
       {catalog.isError && <p className="text-[11px] text-muted-foreground">{tr("apps.catalogError")} {retry(catalog.refetch)}</p>}
@@ -215,7 +239,7 @@ export const ConnectedApps = () => {
                     <p className="truncate text-sm font-semibold text-foreground">{item.name}</p>
                     {isConnected(item.slug) && (
                       <span className="shrink-0 rounded-full bg-emerald-500/10 px-1.5 py-0.5 text-[10px] font-medium text-emerald-700 dark:text-emerald-400">
-                        {tr("channels.connectedBadge")}
+                        {isDemo ? tr("apps.demoBadge") : tr("channels.connectedBadge")}
                       </span>
                     )}
                   </div>

@@ -8,11 +8,13 @@ export type AppUser = {
   primaryEmailAddress: { emailAddress: string } | null;
   primaryEmailAddressId: string | null;
   emailAddresses: { id: string; emailAddress: string }[];
+  isAnonymous: boolean;
 };
 
 export type AuthClaims = {
   sub: string;
   email?: string;
+  is_anonymous?: boolean;
   user_metadata?: { full_name?: string; name?: string; avatar_url?: string; picture?: string };
 };
 
@@ -33,5 +35,6 @@ export const toAppUser = (claims: AuthClaims): AppUser => {
     primaryEmailAddress: emailAddresses[0] ? { emailAddress: emailAddresses[0].emailAddress } : null,
     primaryEmailAddressId: emailAddresses[0]?.id ?? null,
     emailAddresses,
+    isAnonymous: Boolean(claims.is_anonymous),
   };
 };

@@ -28,6 +28,14 @@ test("valid token gives userId and user", async () => {
   const result = await authenticate(req(await sign({ sub: "u1", email: "a@b.com" })));
   assert.equal(result.userId, "u1");
   assert.equal(result.user?.primaryEmailAddress?.emailAddress, "a@b.com");
+  assert.equal(result.user?.isAnonymous, false);
+});
+
+test("anonymous token sets isAnonymous true", async () => {
+  const { authenticate, sign } = await setup();
+  const result = await authenticate(req(await sign({ sub: "anon-1", is_anonymous: true })));
+  assert.equal(result.userId, "anon-1");
+  assert.equal(result.user?.isAnonymous, true);
 });
 
 test("missing, malformed, wrong-issuer and expired tokens are signed out", async () => {

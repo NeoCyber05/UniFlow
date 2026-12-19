@@ -3,7 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 import type { ConnectorCatalog } from "@/lib/connectors/catalog-shared";
 
 /** Trạng thái kết nối theo user (GET /api/connectors). Chỉ app có adapter đọc mới có mặt trong `apps`. */
-export type ConnectorInventory = { configured: boolean; apps: Record<string, boolean> };
+export type ConnectorInventory = { configured: boolean; demo?: boolean; apps: Record<string, boolean> };
 
 const getJson = async <T,>(url: string): Promise<T> => {
   const res = await fetch(url);

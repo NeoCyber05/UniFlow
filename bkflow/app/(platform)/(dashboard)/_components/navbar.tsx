@@ -33,16 +33,20 @@ const UserMenu = () => {
 
   if (!user) return null;
 
-  const initials = (user.fullName || user.username || "U")
-    .split(" ")
-    .map((n) => n[0])
-    .join("")
-    .slice(0, 2)
-    .toUpperCase();
+  const displayName = user.isAnonymous ? tr("guest.displayName") : (user.fullName || tr("navbar.userFallback"));
+  const emailText = user.isAnonymous ? tr("guest.emailFallback") : user.primaryEmailAddress?.emailAddress;
+  const initials = user.isAnonymous
+    ? "G"
+    : (user.fullName || user.username || "U")
+        .split(" ")
+        .map((n) => n[0])
+        .join("")
+        .slice(0, 2)
+        .toUpperCase();
 
   const handleSignOut = async () => {
     await signOut();
-    navigate("/");
+    navigate(user.isAnonymous ? "/sign-in" : "/");
   };
 
   return (
@@ -61,10 +65,10 @@ const UserMenu = () => {
       <DropdownMenuContent align="end" className="w-56">
         <DropdownMenuLabel className="font-normal">
           <div className="flex flex-col space-y-1">
-            <p className="text-sm font-medium leading-none">{user.fullName || tr("navbar.userFallback")}</p>
-            {user.primaryEmailAddress?.emailAddress && (
+            <p className="text-sm font-medium leading-none">{displayName}</p>
+            {emailText && (
               <p className="text-xs leading-none text-muted-foreground">
-                {user.primaryEmailAddress.emailAddress}
+                {emailText}
               </p>
             )}
           </div>
@@ -82,7 +86,7 @@ const UserMenu = () => {
           onClick={handleSignOut}
           className="cursor-pointer"
         >
-          {tr("navbar.signOut")}
+          {user.isAnonymous ? tr("guest.signInAccount") : tr("navbar.signOut")}
         </DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>
@@ -106,6 +110,7 @@ const useAssistantShortcut = () => {
 
 export const Navbar = () => {
     useAssistantShortcut();
+    const { user } = useUser();
     return (
         <nav aria-label={tr("navbar.toolbar")} className="fixed z-50 top-0 px-4 md:px-6 w-full h-14 border-b border-border glass-surface flex items-center justify-between gap-x-3">
             <RealtimeNotificationSync />
@@ -131,6 +136,11 @@ export const Navbar = () => {
 
             {/* Right Section */}
             <div className="flex items-center gap-x-3 shrink-0">
+                {user?.isAnonymous && (
+                  <span className="hidden sm:inline-flex items-center rounded-full border border-violet-500/20 bg-violet-500/10 px-2.5 py-0.5 text-[11px] font-medium text-violet-700 dark:text-violet-300">
+                    {tr("guest.badge")}
+                  </span>
+                )}
                 <NotificationsPopover />
                 <UserMenu />
             </div>

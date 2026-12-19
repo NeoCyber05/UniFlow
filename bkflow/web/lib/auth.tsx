@@ -30,14 +30,19 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
 
 export const useAuth = () => {
   const { isLoaded, session } = useContext(AuthContext);
-  return { isLoaded, userId: session?.user.id ?? null, session };
+  return {
+    isLoaded,
+    userId: session?.user.id ?? null,
+    isAnonymous: Boolean(session?.user.is_anonymous),
+    session,
+  };
 };
 
 /** Returns the current auth user state: { isLoaded, user }. */
 export const useUser = (): { isLoaded: boolean; user: AppUser | null } => {
   const { isLoaded, session } = useContext(AuthContext);
   const user = useMemo(
-    () => (session ? toAppUser({ sub: session.user.id, email: session.user.email, user_metadata: session.user.user_metadata }) : null),
+    () => (session ? toAppUser({ sub: session.user.id, email: session.user.email, is_anonymous: session.user.is_anonymous, user_metadata: session.user.user_metadata }) : null),
     [session],
   );
   return { isLoaded, user };

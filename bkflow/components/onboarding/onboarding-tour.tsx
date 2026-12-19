@@ -55,12 +55,12 @@ const markSeen = (key: string) => {
 
 /** First-login walkthrough; shown once per account on this browser. */
 export const OnboardingTour = () => {
-  const { userId } = useAuth();
+  const { userId, isAnonymous } = useAuth();
   const storageKey = `${STORAGE_PREFIX}${userId}`;
-  const [open, setOpen] = useState(() => Boolean(userId) && !readSeen(storageKey));
+  const [open, setOpen] = useState(() => Boolean(userId) && !isAnonymous && !readSeen(storageKey));
   const [step, setStep] = useState(0);
 
-  if (!userId) return null;
+  if (!userId || isAnonymous) return null;
 
   const close = () => {
     markSeen(storageKey);
