@@ -170,33 +170,35 @@ export const AuthForm = ({ mode: initialMode, next, compact = false }: AuthFormP
   // Shared by the compact card and the full page.
   const formBody = (
     <>
-      {/* Quick Guest Demo CTA */}
-      <div className={compact ? "mb-4" : "mb-4 mt-6"}>
-        <Button
-          type="button"
-          onClick={() => void tryAsGuest()}
-          disabled={anyBusy}
-          className={`group flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-violet-600 to-indigo-600 font-semibold text-white shadow-md shadow-violet-600/20 transition-all hover:from-violet-700 hover:to-indigo-700 hover:shadow-lg active:scale-[0.99] ${
-            compact ? "h-10 text-xs sm:text-sm" : "h-11 text-sm"
-          }`}
-        >
+      {/* Quick Guest Demo Entry — quiet surface card so the primary login button keeps hierarchy */}
+      <button
+        type="button"
+        onClick={() => void tryAsGuest()}
+        disabled={anyBusy}
+        className={`group flex w-full cursor-pointer items-center gap-3 rounded-xl border border-border/80 bg-muted/35 px-3.5 text-left transition-all hover:border-foreground/20 hover:bg-muted/65 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-60 ${
+          compact ? "mb-4 py-2.5" : "mb-5 mt-6 py-2.5"
+        }`}
+      >
+        <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-primary/12 text-primary ring-1 ring-inset ring-primary/15 transition-colors group-hover:bg-primary/18">
           {guestBusy ? (
-            <>
-              <Loader2 className="size-4 animate-spin" />
-              {tr("auth.tryGuestBusy")}
-            </>
+            <Loader2 className="size-4 animate-spin" aria-hidden="true" />
           ) : (
-            <>
-              <Sparkles className="size-4" />
-              {tr("auth.tryGuest")}
-              <ArrowRight className="size-4 transition-transform group-hover:translate-x-0.5" />
-            </>
+            <Sparkles className="size-4" aria-hidden="true" />
           )}
-        </Button>
-        <p className="mt-1.5 text-center text-[11px] text-muted-foreground">
-          {tr("auth.tryGuestHint")}
-        </p>
-      </div>
+        </span>
+        <span className="min-w-0 flex-1">
+          <span className="block truncate text-sm font-medium leading-tight text-foreground">
+            {guestBusy ? tr("auth.tryGuestBusy") : tr("auth.tryGuest")}
+          </span>
+          <span className="mt-0.5 block truncate text-xs leading-tight text-muted-foreground">
+            {tr("auth.tryGuestHint")}
+          </span>
+        </span>
+        <ArrowRight
+          className="size-4 shrink-0 text-muted-foreground transition-transform group-hover:translate-x-0.5 group-hover:text-foreground"
+          aria-hidden="true"
+        />
+      </button>
 
       {/* Mode Switcher Tabs */}
       <div className={`grid grid-cols-2 rounded-xl bg-muted/60 p-1 text-xs font-semibold ${compact ? "mb-5" : "mb-5 text-[13px]"}`}>
