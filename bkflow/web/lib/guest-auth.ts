@@ -18,17 +18,12 @@ export const startGuestSession = async (): Promise<{ destination: string }> => {
     }
   }
 
-  try {
-    const res = await fetch("/api/demo/seed", { method: "POST" });
-    if (res.ok) {
-      const payload = (await res.json()) as { boardId?: string };
-      if (payload.boardId) {
-        return { destination: `/board/${payload.boardId}` };
-      }
-    }
-  } catch {
-    // Graceful fallback: the app will still create an empty workspace lazily.
+  const res = await fetch("/api/demo/seed", { method: "POST" });
+  if (!res.ok) {
+    const body = (await res.json().catch(() => null)) as { error?: string } | null;
+    throw new Error(body?.error || "Không khởi tạo được dữ liệu mẫu.");
   }
 
-  return { destination: getStartPath() };
+  const payload = (await res.json()) as { boardId?: string };
+  return { destination: payload.boardId ? `/board/${payload.boardId}` : getStartPath() };
 };

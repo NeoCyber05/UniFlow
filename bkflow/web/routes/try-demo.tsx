@@ -8,6 +8,7 @@ import { tr } from "@/lib/i18n";
 
 import { startGuestSession } from "../lib/guest-auth";
 import { useTitle } from "../lib/use-title";
+import "./auth-showcase.css";
 
 const translateError = (msg: string): string => {
   if (msg.includes("Anonymous sign-ins are disabled")) return tr("auth.error.anonymousDisabled");
@@ -18,7 +19,7 @@ const translateError = (msg: string): string => {
 
 /** Direct URL (/try) for one-click classroom demos: starts an anonymous session, seeds data, opens the board. */
 export default function TryDemoRoute() {
-  useTitle("UniFlow");
+  useTitle();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const startedRef = useRef(false);
