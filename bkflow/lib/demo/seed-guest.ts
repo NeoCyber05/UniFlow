@@ -325,15 +325,31 @@ type SeedRowsInput = {
   now: Date;
   labelIdByTitle: Map<string, string>;
   courseIdByCode: Map<string, string>;
+  existingListIds?: string[];
 };
 
-const buildSeedRows = ({ userId, boardId, now, labelIdByTitle, courseIdByCode }: SeedRowsInput) => {
-  const listRows = DEMO_LISTS.map((title, index) => ({
-    id: randomUUID(),
-    boardId,
-    title,
-    order: index + 1,
-  }));
+const buildSeedRows = ({
+  userId,
+  boardId,
+  now,
+  labelIdByTitle,
+  courseIdByCode,
+  existingListIds,
+}: SeedRowsInput) => {
+  const listRows = existingListIds?.length
+    ? existingListIds.map((id, index) => ({
+        id,
+        boardId,
+        title: DEMO_LISTS[index] ?? `Cột ${index + 1}`,
+        order: index + 1,
+      }))
+    : DEMO_LISTS.map((title, index) => ({
+        id: randomUUID(),
+        boardId,
+        title,
+        order: index + 1,
+      }));
+  const listIdAt = (index: number) => listRows[Math.min(index, listRows.length - 1)].id;
 
   const cardRows: Prisma.CardCreateManyInput[] = [];
   const cardLabelRows: Prisma.CardLabelCreateManyInput[] = [];
@@ -353,13 +369,13 @@ const buildSeedRows = ({ userId, boardId, now, labelIdByTitle, courseIdByCode }:
     const deadline = card.dueInDays !== undefined
       ? toTaskDeadlineStorage({
           dueDate: vnIso(now, card.dueInDays, card.dueTime ?? "23:59"),
-          deadlineOn: vnDateKey(now, card.dueInDays),
+          deadlineOn: null,
         })
       : { dueDate: null, deadlineOn: null };
 
     const schedule = card.schedule
       ? toTaskScheduleStorage({
-          scheduledOn: vnDateKey(now, card.schedule.inDays),
+          scheduledOn: null,
           scheduledStartAt: vnIso(now, card.schedule.inDays, card.schedule.start),
           scheduledEndAt: vnIso(now, card.schedule.inDays, card.schedule.end),
         })
@@ -368,7 +384,7 @@ const buildSeedRows = ({ userId, boardId, now, labelIdByTitle, courseIdByCode }:
     cardRows.push({
       id: cardId,
       title: card.title,
-      listId: listRows[card.listIndex].id,
+      listId: listIdAt(card.listIndex),
       order: nextOrder,
       kind: card.kind ?? CardKind.TASK,
       description: card.description ?? null,
@@ -673,14 +689,15 @@ export const seedGuestWorkspace = async (
     }
   }
 
-  // Existing board: check if already seeded, otherwise bulk-fill in a single batch transaction.
-  const [existingListCount, existingLabels, existingCourses] = await Promise.all([
-    db.list.count({ where: { boardId } }),
+  // Existing board: skip only if it already has cards; recover cleanly if lists were created without cards.
+  const [existingCardCount, existingLists, existingLabels, existingCourses] = await Promise.all([
+    db.card.count({ where: { list: { boardId } } }),
+    db.list.findMany({ where: { boardId, archivedAt: null }, orderBy: { order: "asc" }, select: { id: true } }),
     db.label.findMany({ where: { boardId }, select: { id: true, color: true, title: true } }),
     db.course.findMany({ where: { boardId }, select: { id: true, code: true, name: true } }),
   ]);
 
-  if (existingListCount > 0) {
+  if (existingCardCount > 0) {
     return { boardId, seeded: false };
   }
 
@@ -719,7 +736,15 @@ export const seedGuestWorkspace = async (
     }
   });
 
-  const rows = buildSeedRows({ userId, boardId, now, labelIdByTitle, courseIdByCode });
+  const existingListIds = existingLists.map((list) => list.id);
+  const rows = buildSeedRows({
+    userId,
+    boardId,
+    now,
+    labelIdByTitle,
+    courseIdByCode,
+    existingListIds: existingListIds.length > 0 ? existingListIds : undefined,
+  });
 
   const ops: Prisma.PrismaPromise<unknown>[] = [];
   if (hasUntitledOnly) {
@@ -731,8 +756,10 @@ export const seedGuestWorkspace = async (
   if (courseRowsToCreate.length) {
     ops.push(db.course.createMany({ data: courseRowsToCreate, skipDuplicates: true }));
   }
+  if (existingListIds.length === 0) {
+    ops.push(db.list.createMany({ data: rows.listRows }));
+  }
   ops.push(
-    db.list.createMany({ data: rows.listRows }),
     db.card.createMany({ data: rows.cardRows }),
     db.cardLabel.createMany({ data: rows.cardLabelRows, skipDuplicates: true }),
     db.cardUserState.createMany({ data: rows.cardUserStateRows, skipDuplicates: true }),
