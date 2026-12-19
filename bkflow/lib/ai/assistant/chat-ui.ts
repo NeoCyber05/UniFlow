@@ -99,6 +99,16 @@ const slackMessages = (raw: unknown): AnswerSource[] => {
   });
 };
 
+const parseJsonPayload = (raw: unknown): unknown => {
+  if (typeof raw !== "string") return raw;
+  try { return JSON.parse(raw); } catch { return null; }
+};
+
+const safeHref = (value: unknown) => {
+  const href = str(value);
+  return href && /^(https?:\/\/|\/)/.test(href) ? href : undefined;
+};
+
 /** Nguồn một lần gọi công cụ đã đọc (chỉ công cụ tra cứu có kết quả). */
 export const sourcesFromTool = (tool: string, output: unknown, callId: string): AnswerSource[] => {
   const result = row(output);
@@ -119,6 +129,94 @@ export const sourcesFromTool = (tool: string, output: unknown, callId: string): 
     case "searchSlackMessages": {
       const messages = slackMessages(result.result);
       if (messages.length) return messages;
+      break;
+    }
+    case "listOutlookEmails": {
+      const data = row(parseJsonPayload(result.result));
+      const items = rows(data?.value).flatMap((item): AnswerSource[] => {
+        const href = safeHref(item.webLink);
+        const id = href ?? str(item.id);
+        const from = row(row(item.from)?.emailAddress);
+        return id ? [{ id, href, title: str(item.subject) ?? "(Không tiêu đề)", subtitle: str(from?.name) ?? str(from?.address), app: "outlook" }] : [];
+      });
+      if (items.length) return items;
+      break;
+    }
+    case "readOutlookEmail": {
+      const item = row(parseJsonPayload(result.result));
+      const href = safeHref(item?.webLink);
+      const id = href ?? str(item?.id);
+      if (item && id) {
+        const from = row(row(item.from)?.emailAddress);
+        return [{ id, href, title: str(item.subject) ?? "(Không tiêu đề)", subtitle: str(from?.name) ?? str(from?.address), app: "outlook" }];
+      }
+      break;
+    }
+    case "searchTeamsMessages": {
+      const data = row(parseJsonPayload(result.result));
+      const items = rows(data?.value).flatMap((item): AnswerSource[] => {
+        const href = safeHref(item.webUrl);
+        const id = href ?? str(item.id);
+        const title = str(item.summary) ?? str(row(item.body)?.content)?.slice(0, 90);
+        return id && title ? [{ id, href, title, subtitle: str(item.teamName) ?? str(item.channelName), app: "microsoft_teams" }] : [];
+      });
+      if (items.length) return items;
+      break;
+    }
+    case "listClassroomCourses": {
+      const data = row(parseJsonPayload(result.result));
+      const items = rows(data?.courses).flatMap((item): AnswerSource[] => {
+        const href = safeHref(item.alternateLink);
+        const id = href ?? str(item.id);
+        const title = str(item.name);
+        return id && title ? [{ id, href, title, subtitle: str(item.section), app: "google_classroom" }] : [];
+      });
+      if (items.length) return items;
+      break;
+    }
+    case "listClassroomCoursework": {
+      const data = row(parseJsonPayload(result.result));
+      const items = rows(data?.courseWork).flatMap((item): AnswerSource[] => {
+        const href = safeHref(item.alternateLink);
+        const id = href ?? str(item.id);
+        const title = str(item.title);
+        return id && title ? [{ id, href, title, subtitle: str(item.description)?.slice(0, 80), app: "google_classroom" }] : [];
+      });
+      if (items.length) return items;
+      break;
+    }
+    case "listGoogleCalendarEvents": {
+      const data = row(parseJsonPayload(result.result));
+      const items = rows(data?.items).flatMap((item): AnswerSource[] => {
+        const href = safeHref(item.htmlLink);
+        const id = href ?? str(item.id);
+        const title = str(item.summary);
+        return id && title ? [{ id, href, title, subtitle: str(item.location) ?? str(row(item.start)?.dateTime)?.slice(0, 16), app: "googlecalendar" }] : [];
+      });
+      if (items.length) return items;
+      break;
+    }
+    case "searchNotionPages": {
+      const data = row(parseJsonPayload(result.result));
+      const items = rows(data?.results).flatMap((item): AnswerSource[] => {
+        const href = safeHref(item.url);
+        const id = href ?? str(item.id);
+        const titleArr = row(row(item.properties)?.title)?.title;
+        const first = Array.isArray(titleArr) ? row(titleArr[0]) : undefined;
+        const title = str(first?.plain_text);
+        return id && title ? [{ id, href, title, subtitle: "Notion", app: "notion" }] : [];
+      });
+      if (items.length) return items;
+      break;
+    }
+    case "listGoogleTasks": {
+      const data = row(parseJsonPayload(result.result));
+      const items = rows(data?.items).flatMap((item): AnswerSource[] => {
+        const id = str(item.id);
+        const title = str(item.title);
+        return id && title ? [{ id: `gtask:${id}`, title, subtitle: str(item.notes)?.slice(0, 80) ?? "Google Tasks", app: "googletasks" }] : [];
+      });
+      if (items.length) return items;
       break;
     }
   }

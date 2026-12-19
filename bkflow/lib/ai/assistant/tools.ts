@@ -688,7 +688,9 @@ export const createAssistantTools = (session: AssistantSession) => {
         startDate: isoDateTime.optional().describe("Ngày bắt đầu dạng ISO 8601 kèm múi giờ"),
         listId: z.string().optional().describe("ID cột chứa thẻ; mặc định là cột đầu tiên của bảng"),
         listTitle: z.string().optional().describe("Tên cột muốn đưa thẻ vào (nếu không có ID)"),
-        courseId: z.string().optional().describe("ID môn học muốn gán thẻ"),
+        courseId: z.string().optional().describe("ID, mã hoặc tên môn học muốn gán thẻ (ưu tiên ID trong danh sách Môn học)"),
+        courseName: z.string().optional().describe("Tên môn học (nếu không nhớ ID)"),
+        labels: z.array(z.string().min(1).max(50)).max(5).optional().describe("Danh sách tên nhãn của bảng (ví dụ: Gấp, Đồ án, Thực hành, Ôn thi, Nhóm, Cá nhân)"),
         description: z.string().optional().describe("Mô tả hoặc ghi chú chi tiết cho thẻ"),
         assignee: z
           .enum(["me", "none"])
@@ -700,14 +702,39 @@ export const createAssistantTools = (session: AssistantSession) => {
           .optional()
           .describe("Các việc con (todo) tạo cùng thẻ trong một thao tác; không dùng startDate cùng lúc"),
       }),
-      execute: async ({ title, dueDate, startDate, listId, listTitle, courseId, description, assignee, checklistItems }, options): Promise<AssistantMutationOutput> => {
+      execute: async ({ title, dueDate, startDate, listId, listTitle, courseId, courseName, labels, description, assignee, checklistItems }, options): Promise<AssistantMutationOutput> => {
         const permissionError = await ensureEditor();
 
         if (permissionError) {
           return { ok: false, error: permissionError };
         }
 
-        const lists = await loadBoardLists(boardId, userId);
+        const [lists, boardCourses, boardLabels] = await Promise.all([
+          loadBoardLists(boardId, userId),
+          db.course.findMany({ where: { boardId }, select: { id: true, code: true, name: true } }),
+          labels?.length
+            ? db.label.findMany({ where: { boardId }, select: { id: true, title: true } })
+            : Promise.resolve([]),
+        ]);
+
+        const matchCourseId = (raw?: string | null) => {
+          if (!raw?.trim()) return null;
+          const needle = normalize(raw);
+          return boardCourses.find(
+            (c) => c.id === raw.trim() || (c.code && normalize(c.code) === needle) || normalize(c.name).includes(needle),
+          )?.id ?? null;
+        };
+        const resolvedCourseId = matchCourseId(courseId) ?? matchCourseId(courseName);
+        const resolvedLabelIds = labels?.length
+          ? Array.from(new Set(
+              labels.flatMap((name) => {
+                const needle = normalize(name);
+                const found = boardLabels.find((l) => l.title && normalize(l.title) === needle)
+                  ?? boardLabels.find((l) => l.title && normalize(l.title).includes(needle));
+                return found ? [found.id] : [];
+              }),
+            ))
+          : [];
 
         if (lists.length === 0) {
           return { ok: false, error: "Bảng chưa có cột nào để tạo thẻ." };
@@ -756,7 +783,8 @@ export const createAssistantTools = (session: AssistantSession) => {
               drafts: [{
                 creationId: toDeterministicUuid(`${boardId}:${options?.toolCallId ?? crypto.randomUUID()}`),
                 listId: targetList.id,
-                courseId: courseId ?? null,
+                courseId: resolvedCourseId,
+                labelIds: resolvedLabelIds,
                 title,
                 description: description ?? "",
                 dueDate: parsedDue,
@@ -800,12 +828,19 @@ export const createAssistantTools = (session: AssistantSession) => {
             startDate: parsedStart,
             dueDate: parsedDue,
             description: description?.trim() || null,
-            courseId: courseId ?? null,
+            courseId: resolvedCourseId,
           },
           include: {
             list: { select: { title: true } },
           },
         });
+
+        if (resolvedLabelIds.length > 0) {
+          await db.cardLabel.createMany({
+            data: resolvedLabelIds.map((labelId) => ({ cardId: card.id, labelId })),
+            skipDuplicates: true,
+          });
+        }
 
         const assignedNames: string[] = [];
 
@@ -1163,7 +1198,9 @@ export const createAssistantTools = (session: AssistantSession) => {
               dueDate: isoDateTime.optional().describe("Hạn chót ISO 8601 kèm múi giờ"),
               startDate: isoDateTime.optional().describe("Ngày bắt đầu ISO 8601 kèm múi giờ"),
               listTitle: z.string().optional().describe("Tên cột muốn đưa vào"),
-              courseId: z.string().optional().describe("ID môn học"),
+              courseId: z.string().optional().describe("ID, mã hoặc tên môn học (ưu tiên ID trong danh sách Môn học)"),
+              courseName: z.string().optional().describe("Tên môn học (nếu không nhớ ID)"),
+              labels: z.array(z.string().min(1).max(50)).max(5).optional().describe("Danh sách tên nhãn của bảng (ví dụ: Gấp, Đồ án, Thực hành, Ôn thi, Nhóm, Cá nhân)"),
               assignee: z.enum(["me", "none"]).default("me").describe("Giao cho người chat hay không"),
               description: z.string().optional().describe("Mô tả công việc"),
             }),
@@ -1179,7 +1216,30 @@ export const createAssistantTools = (session: AssistantSession) => {
           return { ok: false, error: permissionError };
         }
 
-        const lists = await loadBoardLists(boardId, userId);
+        const [lists, boardCourses, boardLabels] = await Promise.all([
+          loadBoardLists(boardId, userId),
+          db.course.findMany({ where: { boardId }, select: { id: true, code: true, name: true } }),
+          db.label.findMany({ where: { boardId }, select: { id: true, title: true } }),
+        ]);
+
+        const matchCourseId = (raw?: string | null) => {
+          if (!raw?.trim()) return null;
+          const needle = normalize(raw);
+          return boardCourses.find(
+            (c) => c.id === raw.trim() || (c.code && normalize(c.code) === needle) || normalize(c.name).includes(needle),
+          )?.id ?? null;
+        };
+        const matchLabelIds = (names?: string[]) => {
+          if (!names?.length) return [];
+          return Array.from(new Set(
+            names.flatMap((name) => {
+              const needle = normalize(name);
+              const found = boardLabels.find((l) => l.title && normalize(l.title) === needle)
+                ?? boardLabels.find((l) => l.title && normalize(l.title).includes(needle));
+              return found ? [found.id] : [];
+            }),
+          ));
+        };
 
         if (lists.length === 0) {
           return { ok: false, error: "Bảng chưa có cột nào để tạo thẻ." };
@@ -1208,6 +1268,9 @@ export const createAssistantTools = (session: AssistantSession) => {
 
           const newOrder = lastCard ? lastCard.order + 1 : 1;
 
+          const resolvedCourseId = matchCourseId(cardItem.courseId) ?? matchCourseId(cardItem.courseName);
+          const resolvedLabelIds = matchLabelIds(cardItem.labels);
+
           const card = await db.card.create({
             data: {
               title: cardItem.title.trim(),
@@ -1216,10 +1279,17 @@ export const createAssistantTools = (session: AssistantSession) => {
               startDate: parsedStart,
               dueDate: parsedDue,
               description: cardItem.description?.trim() || null,
-              courseId: cardItem.courseId ?? null,
+              courseId: resolvedCourseId,
             },
             include: { list: { select: { title: true } } },
           });
+
+          if (resolvedLabelIds.length > 0) {
+            await db.cardLabel.createMany({
+              data: resolvedLabelIds.map((labelId) => ({ cardId: card.id, labelId })),
+              skipDuplicates: true,
+            });
+          }
 
           const assignedNames: string[] = [];
 

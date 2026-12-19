@@ -138,10 +138,24 @@ export const describeProposal = (proposal: AiProposal) => {
       : typeof value === "boolean" ? (value ? tr("aiAssistant.boolYes") : tr("aiAssistant.boolNo")) : String(value);
     return [[tr(labelKey), text] as const];
   });
+  const courseValue = typeof input.courseName === "string" && input.courseName.trim()
+    ? input.courseName.trim()
+    : undefined;
+  if (courseValue) rows.push([tr("assistant.proposal.course"), courseValue]);
+  if (Array.isArray(input.labels) && input.labels.length > 0) {
+    rows.push([tr("assistant.proposal.labels"), (input.labels as string[]).join(", ")]);
+  }
   if (proposal.target) rows.unshift([tr("aiAssistant.field.card"), proposal.target.title]);
   const items = [
     ...((input.checklistItems ?? input.items ?? []) as string[]),
-    ...((input.cards ?? []) as { title: string; dueDate?: string }[]).map((card) => card.dueDate ? `${card.title} · ${formatDate(card.dueDate)}` : card.title),
+    ...((input.cards ?? []) as { title: string; dueDate?: string; courseName?: string; labels?: string[] }[]).map((card) => {
+      const meta = [
+        card.courseName,
+        card.dueDate ? formatDate(card.dueDate) : undefined,
+        card.labels?.length ? card.labels.join(", ") : undefined,
+      ].filter(Boolean).join(" · ");
+      return meta ? `${card.title} (${meta})` : card.title;
+    }),
   ];
   const icon = proposal.edit ? PencilLine : PROPOSAL_ICONS[proposal.tool] ?? Sparkles;
   return { heading, name, rows, items, icon };
@@ -172,10 +186,12 @@ export const ProposalPreview = ({ proposal }: { proposal: AiProposal }) => {
   );
 };
 
+const AUTO_OPEN_PROPOSALS = new Set(["createDeadlineCard", "batchCreateCards", "createRecurringSchedule"]);
+
 /** Đề xuất trong luồng chat. Bấm "Đồng ý" mới ghi dữ liệu; trên trang Trợ lý, trạng thái đồng bộ với cột "Chờ duyệt". */
 const ProposalCard = ({ proposal, toolCallId, boardId, destinationLabel, onOpenCard }: { proposal: AiProposal; toolCallId: string; boardId?: string; destinationLabel?: string; onOpenCard: (cardId: string) => void }) => {
   const { decision, apply, dismiss, busy, error, canApply } = useProposalActions({ proposal, toolCallId, boardId });
-  const [open, setOpen] = useState(Boolean(proposal.edit));
+  const [open, setOpen] = useState(Boolean(proposal.edit) || AUTO_OPEN_PROPOSALS.has(proposal.tool));
   const { heading, name, icon } = describeProposal(proposal);
 
   if (decision?.status === "applied") {
@@ -386,6 +402,33 @@ export const AssistantMessage = ({
   const thinking = working && (!text || traceParts.some((part) => part.state === "input-streaming" || part.state === "input-available"));
   const durationMs = answerDurationMs(message.parts);
 
+  const hasVisibleToolResult = toolParts.some((part) => {
+    if (part.state !== "output-available") return false;
+    const toolName = part.type.replace(/^tool-/, "");
+    return isChartOutput(part.output) || isChoiceOutput(part.output) || MUTATION_TOOL_NAMES.has(toolName);
+  });
+
+  const showActions = !working && (text || toolParts.length > 0);
+  const actionsNode = showActions ? <MessageActions messageId={message.id} text={text} onRetry={onRetry} /> : null;
+  const followUpsNode = !working && isLatest && onReply && followUps.length > 0 ? (
+    <section aria-label={tr("assistant.followUps")} className={hasVisibleToolResult ? "grid max-w-[660px] gap-1 border-t border-border/70 pt-2.5" : "grid gap-1 border-t border-border/70 pt-2.5"}>
+      {followUps.map((question, index) => (
+        <button
+          key={question}
+          type="button"
+          onClick={() => onReply(question)}
+          className="ai-fade-up flex w-full cursor-pointer items-center gap-2 rounded-lg px-2 py-1.5 text-left text-sm text-foreground/85 transition-colors hover:bg-muted/70 hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring active:scale-[0.99]"
+          style={{ animationDelay: `${index * 60}ms` }}
+        >
+          <CornerDownRight aria-hidden="true" className="size-3.5 shrink-0 text-muted-foreground" />
+          <span className="min-w-0 flex-1">{question}</span>
+        </button>
+      ))}
+    </section>
+  ) : null;
+
+  const insideAnswer = Boolean(text || sources.length > 0) && !hasVisibleToolResult;
+
   return (
     <div className="flex gap-2.5" data-ai-message-role="assistant">
       <AiLogo className="mt-0.5 size-6 select-none" />
@@ -393,26 +436,24 @@ export const AssistantMessage = ({
         {traceParts.length > 0 || working || durationMs !== undefined
           ? <ThinkingPanel steps={traceParts} active={thinking} startedAt={working ? startedAt : undefined} durationMs={durationMs} />
           : null}
-        {text || sources.length > 0 ? <AiAnswer text={text} sources={sources} streaming={working} reading={thinking} /> : null}
+        {text || sources.length > 0 ? (
+          <AiAnswer
+            text={text}
+            sources={sources}
+            streaming={working}
+            reading={thinking}
+            actions={insideAnswer ? actionsNode : undefined}
+            footer={insideAnswer ? followUpsNode : undefined}
+          />
+        ) : null}
         {toolParts.map((part) => (
           <ToolResult key={part.toolCallId} part={part} boardId={boardId} destinationLabel={destinationLabel} onOpenCard={onOpenCard} onReply={onReply} answered={!isLatest} />
         ))}
-        {!working && (text || toolParts.length > 0) ? <MessageActions messageId={message.id} text={text} onRetry={onRetry} /> : null}
-        {!working && isLatest && onReply && followUps.length > 0 ? (
-          <section aria-label={tr("assistant.followUps")} className="max-w-[640px]">
-            <p className="mb-1.5 text-xs font-medium text-muted-foreground">{tr("assistant.followUps")}</p>
-            <ul className="divide-y rounded-xl border">
-              {followUps.map((question, index) => (
-                <li key={question} className="ai-fade-up" style={{ animationDelay: `${index * 70}ms` }}>
-                  <button type="button" onClick={() => onReply(question)}
-                    className="flex w-full items-center gap-2 px-3 py-2 text-left text-sm hover:bg-muted/60 focus-visible:outline-2 focus-visible:outline-ring">
-                    <CornerDownRight aria-hidden="true" className="size-3.5 shrink-0 text-muted-foreground" />
-                    <span className="min-w-0 flex-1">{question}</span>
-                  </button>
-                </li>
-              ))}
-            </ul>
-          </section>
+        {!insideAnswer ? (
+          <>
+            {actionsNode}
+            {followUpsNode}
+          </>
         ) : null}
       </div>
     </div>

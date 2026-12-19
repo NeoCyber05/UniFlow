@@ -14,7 +14,7 @@ const REASONS: { id: string; key: MessageKey }[] = [
   { id: "unclear", key: "assistant.feedback.unclear" },
 ];
 
-const iconButton = "flex size-7 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring disabled:pointer-events-none";
+const iconButton = "flex size-8 cursor-pointer items-center justify-center rounded-lg text-muted-foreground transition-all hover:bg-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring active:scale-[0.97] disabled:pointer-events-none";
 
 const sendFeedback = (messageId: string, rating: "up" | "down", reason?: string) =>
   fetch("/api/ai/feedback", {
@@ -46,27 +46,27 @@ export const MessageActions = ({ messageId, text, onRetry }: { messageId: string
         {text ? (
           <Hint description={copied ? tr("assistant.actions.copied") : tr("assistant.actions.copy")} side="bottom">
             <button type="button" className={iconButton} aria-label={tr("assistant.actions.copy")} onClick={() => void copy()}>
-              {copied ? <Check className="size-3.5 text-emerald-600" /> : <Copy className="size-3.5" />}
+              {copied ? <Check className="size-4 text-emerald-600" /> : <Copy className="size-4" />}
             </button>
           </Hint>
         ) : null}
         {onRetry ? (
           <Hint description={tr("assistant.actions.retry")} side="bottom">
             <button type="button" className={iconButton} aria-label={tr("assistant.actions.retry")} onClick={onRetry}>
-              <RotateCcw className="size-3.5" />
+              <RotateCcw className="size-4" />
             </button>
           </Hint>
         ) : null}
         <Hint description={tr("assistant.actions.helpful")} side="bottom">
-          <button type="button" className={cn(iconButton, rating === "up" && "text-foreground")} aria-pressed={rating === "up"} aria-label={tr("assistant.actions.helpful")} disabled={rating !== null}
+          <button type="button" className={cn(iconButton, rating === "up" && "text-violet-600 dark:text-violet-400")} aria-pressed={rating === "up"} aria-label={tr("assistant.actions.helpful")} disabled={rating !== null}
             onClick={() => { setRating("up"); void sendFeedback(messageId, "up"); }}>
-            <ThumbsUp className={cn("size-3.5", rating === "up" && "fill-current")} />
+            <ThumbsUp className={cn("size-4", rating === "up" && "fill-current")} />
           </button>
         </Hint>
         <Hint description={tr("assistant.actions.notHelpful")} side="bottom">
-          <button type="button" className={cn(iconButton, rating === "down" && "text-foreground")} aria-pressed={rating === "down"} aria-label={tr("assistant.actions.notHelpful")} disabled={rating !== null}
+          <button type="button" className={cn(iconButton, rating === "down" && "text-violet-600 dark:text-violet-400")} aria-pressed={rating === "down"} aria-label={tr("assistant.actions.notHelpful")} disabled={rating !== null}
             onClick={() => { setRating("down"); setAsking(true); }}>
-            <ThumbsDown className={cn("size-3.5", rating === "down" && "fill-current")} />
+            <ThumbsDown className={cn("size-4", rating === "down" && "fill-current")} />
           </button>
         </Hint>
         {sent ? <span role="status" className="ml-1 text-xs text-muted-foreground">{tr("assistant.feedback.thanks")}</span> : null}

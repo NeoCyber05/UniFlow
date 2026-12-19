@@ -286,7 +286,7 @@ export const buildBoardContext = (
     board.courses.length > 0
       ? `Môn học: ${board.courses
           .map((course) =>
-            `${course.code ? `${course.code} ` : ""}${course.name}${course.credits !== null ? ` (${course.credits} TC)` : ""}`,
+            `[${course.id}] ${course.code ? `${course.code} ` : ""}${course.name}${course.credits !== null ? ` (${course.credits} TC)` : ""}`,
           )
           .join("; ")}`
       : null,
