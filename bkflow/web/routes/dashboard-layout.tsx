@@ -36,6 +36,10 @@ export default function DashboardLayoutRoute() {
   const { data, isError, error, refetch } = useView<DashboardView>("/dashboard", { userId, enabled: Boolean(userId) });
   const { pathname } = useLocation();
 
+  useEffect(() => {
+    if (isAnonymous) document.documentElement.classList.remove("dark");
+  }, [isAnonymous]);
+
   const workspace = <><Navbar /><Outlet /></>;
   const content = isError && (!data || isUnavailableViewError(error)) ? (
     <ViewLoadError retry={refetch} />
