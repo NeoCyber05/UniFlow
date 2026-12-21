@@ -428,12 +428,11 @@ export const CaptureComposer = ({
   const imageControls = canImportImage && (
     <>
       <button
-        data-tour="image"
         type="button"
         onClick={() => fileInputRef.current?.click()}
         title={tr("quickAdd.imageButtonTitle")}
         aria-label={tr("quickAdd.imageButtonAria")}
-        className="rounded-md p-1 text-neutral-500 hover:bg-neutral-100 hover:text-violet-600"
+        className={cn("rounded-md p-1 text-neutral-500 hover:bg-neutral-100 hover:text-violet-600", preview && "bg-sky-100 text-sky-800 ring-1 ring-sky-300")}
       >
         <ImagePlus className="h-4 w-4" aria-hidden="true" />
       </button>
@@ -535,11 +534,11 @@ export const CaptureComposer = ({
             event.preventDefault();
             void submit();
           }}
+          data-tour="capture"
           className="space-y-2 px-3.5 pt-3"
         >
           {attachedPreviewBlock}
           <CaptureKeywordInput
-            data-tour="capture"
             ref={inputRef}
             parts={keywords}
             autoFocus={!preview}
@@ -564,13 +563,13 @@ export const CaptureComposer = ({
               if (event.key === "Escape") onCancel?.();
             }}
             placeholder={tr("quickAdd.descriptionPlaceholder")}
-            rows={2}
+            rows={preview ? 1 : 2}
             maxLength={2_500}
             disabled={disabled}
             aria-label={tr("quickAdd.descriptionPlaceholder")}
             className="block w-full resize-none bg-transparent text-sm text-neutral-700 outline-none placeholder:text-neutral-400"
           />
-          <p className="min-h-4 text-[11px] text-neutral-400">
+          <p hidden={preview} className="min-h-4 text-[11px] text-neutral-400">
             {readingImage ? <span className="inline-flex items-center gap-1 text-violet-500"><Sparkles className="h-3 w-3 animate-pulse" aria-hidden="true" />{tr("import.reading")}</span> : analyzing ? <span className="inline-flex items-center gap-1 text-violet-500"><Sparkles className="h-3 w-3 animate-pulse" aria-hidden="true" />{tr("quickAdd.aiReading")}</span> : hint}
           </p>
           <div data-tour="review" className="flex flex-wrap items-center gap-1.5 pb-3">

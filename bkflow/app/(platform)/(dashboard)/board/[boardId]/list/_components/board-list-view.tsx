@@ -232,7 +232,6 @@ export const BoardListView = ({
             />
           ) : (
             <button
-              data-tour="add"
               type="button"
               onClick={() => setAdding(true)}
               className="glass-row flex w-full items-center gap-2 rounded-lg border border-border px-4 py-3.5 text-left text-sm text-muted-foreground transition-colors hover:border-slate-400 hover:bg-card/95 focus-visible:outline-2 focus-visible:outline-ring"

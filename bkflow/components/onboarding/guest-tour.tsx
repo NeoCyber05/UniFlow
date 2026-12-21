@@ -9,9 +9,7 @@ import { useMyTasksContext } from "@/hooks/use-my-tasks";
 import { tr } from "@/lib/i18n";
 
 const steps = [
-  { target: "add", page: "list", hint: "tour.addHint" },
   { target: "capture", page: "list", hint: "tour.captureHint" },
-  { target: "image", page: "list", hint: "tour.imageHint" },
   { target: "review", page: "list", hint: "tour.reviewHint" },
   { target: "timeline", page: "timeline", hint: "tour.timelineHint" },
   { target: "mail", page: "assistant", hint: "tour.mailHint" },
@@ -115,7 +113,7 @@ export function GuestTour({ userId, children }: { userId: string; children: Reac
   };
 
   return (
-    <GuestTourContext.Provider value={{ target, previewCapture: target === "capture" || target === "image" || target === "review", replay }}>
+    <GuestTourContext.Provider value={{ target, previewCapture: target === "capture" || target === "review", replay }}>
       {children}
       <Dialog.Root open={index !== null} onOpenChange={(open) => { if (!open) close(); }}>
         <Dialog.Portal>
