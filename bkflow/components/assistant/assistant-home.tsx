@@ -4,6 +4,7 @@ import { AlarmClock, AlertTriangle, ListChecks, type LucideIcon, Mail, NotebookP
 import { useMemo, useState } from "react";
 
 import { useConnectedApps } from "@/hooks/use-connected-apps";
+import { useGuestTour } from "@/components/onboarding/guest-tour";
 import { useSettingsModal } from "@/hooks/use-settings-modal";
 import { homeSourceAction } from "@/lib/ai/assistant/home-action";
 import { intlDateFormat, tr } from "@/lib/i18n";
@@ -35,6 +36,7 @@ export const AssistantHome = ({ enabled, busy, onSubmit, initialInput = "", noDe
   noDestination?: boolean;
 }) => {
   const [input, setInput] = useState(initialInput);
+  const preview = useGuestTour().target === "mail";
   const now = useMemo(() => new Date(), []);
   const timeZone = useMemo(() => Intl.DateTimeFormat().resolvedOptions().timeZone, []);
   const { data: summary, isError } = useView<AssistantHomeView>(`/assistant/home?tz=${encodeURIComponent(timeZone)}`);
@@ -93,8 +95,8 @@ export const AssistantHome = ({ enabled, busy, onSubmit, initialInput = "", noDe
       {!enabled ? <p role="status" className="w-full max-w-[48rem] rounded-xl bg-amber-500/10 px-4 py-3 text-sm text-amber-800 dark:text-amber-300">{tr("aiAssistant.missingApiKey")}</p> : null}
       {enabled && noDestination ? <p role="status" className="glass-row w-full max-w-[48rem] rounded-xl px-4 py-3 text-sm">{tr("assistant.home.noDestination")}</p> : null}
 
-      <div className="w-full max-w-[48rem]">
-        <Composer value={input} onChange={setInput} onSubmit={onSubmit} busy={busy} disabled={!canSend} size="large" autoFocus />
+      <div data-tour="mail" inert={preview} className="w-full max-w-[48rem]">
+        <Composer value={preview ? tr("tour.mailExample") : input} onChange={setInput} onSubmit={onSubmit} busy={busy} disabled={!canSend} size="large" autoFocus={!preview} />
       </div>
 
       <section aria-label={tr("assistant.home.suggestions")} className="flex w-full max-w-[48rem] flex-wrap justify-center gap-2">

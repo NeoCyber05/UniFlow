@@ -38,6 +38,7 @@ import { getZonedDayKey, zonedTimeToIso, type CaptureIssue } from "@/lib/capture
 import { imageItemToCaptureFields } from "@/lib/capture/image-import";
 import { splitCaptureKeywords } from "@/lib/capture/text-keywords";
 import { CaptureKeywordInput } from "./keyword-input";
+import { useGuestTour } from "@/components/onboarding/guest-tour";
 import { intlDateFormat, tr } from "@/lib/i18n";
 import type { ExtraMessageKey } from "@/lib/i18n/messages/vi-extra";
 import { isStudyPlanRequest } from "@/lib/study-plan/validate";
@@ -109,9 +110,20 @@ const parserFields = (rawText: string, courses?: QuickAddCourse[], members?: Qui
   return fields;
 };
 
-const initialState = ({ source, courses, members }: { source: CaptureSource | null; courses?: QuickAddCourse[]; members?: QuickAddMember[] }) => {
-  const draft = createCaptureDraft({ draftId: newId(), rawText: source?.selectedText ?? "", source });
+const initialState = ({ source, courses, members }: { source: CaptureSource | null; courses?: QuickAddCourse[]; members?: QuickAddMember[] }, preview: boolean) => {
+  const draft = createCaptureDraft({ draftId: newId(), rawText: preview ? tr("tour.example") : source?.selectedText, source });
   const state = createCaptureState(draft);
+  if (preview) {
+    const sunday = parseQuickAdd("@cn").deadlineOn;
+    const dueDate = sunday && zonedTimeToIso(sunday, "20:00", CAPTURE_TIME_ZONE);
+    return captureReducer(state, { type: "infer", analysis: {
+      draftId: draft.draftId, textRevision: 0,
+      fields: {
+        deadline: dueDate ? { dueDate, deadlineOn: null } : null,
+        courseId: courses?.find(c => c.code === "IT3190")?.id ?? null,
+      },
+    } });
+  }
   return draft.rawText
     ? captureReducer(state, { type: "infer", analysis: { draftId: draft.draftId, textRevision: 0, fields: parserFields(draft.rawText, courses, members) } })
     : state;
@@ -165,8 +177,9 @@ export const CaptureComposer = ({
   const lastRequest = useRef<{ input: Parameters<typeof quickAddCard>[0]; imageScan: number | null } | null>(null);
   const aiUnavailable = useRef(false);
   const detailsId = useId();
+  const preview = useGuestTour().previewCapture && variant === "card";
   const [state, dispatch] = useReducer(captureReducer, undefined, () =>
-    initialState({ source: initialSource, courses, members }));
+    initialState({ source: initialSource, courses, members }, preview));
   const [detailsOpen, setDetailsOpen] = useState(Boolean(initialSource));
   const [notice, setNotice] = useState<string | null>(null);
   // Ảnh đính kèm: AI đọc ngay khi gắn, đọc lại khi sửa chữ (ảnh + chữ đang gõ)
@@ -191,7 +204,7 @@ export const CaptureComposer = ({
   const isSaving = submission?.status === "saving";
   const retrying = submission?.status === "uncertain";
   const analyzing = isAnalyzingCurrent(state);
-  const aiEnabled = ai && Boolean(boardId) && !disabled;
+  const aiEnabled = ai && Boolean(boardId) && !disabled && !preview;
 
   const assigneeUserIds = useMemo(
     () => parseQuickAdd(rawText, { courses, members }).assigneeUserIds,
@@ -241,7 +254,7 @@ export const CaptureComposer = ({
   const setNote = (value: string) => dispatch({ type: "note", note: value });
 
   const submit = async (withCurrentInfo = false) => {
-    if (disabled || submitting.current) return;
+    if (disabled || preview || submitting.current) return;
     if (attachedImage && !retrying) {
       if (readingImage) return;
       if (pendingImport.current) {
@@ -415,6 +428,7 @@ export const CaptureComposer = ({
   const imageControls = canImportImage && (
     <>
       <button
+        data-tour="image"
         type="button"
         onClick={() => fileInputRef.current?.click()}
         title={tr("quickAdd.imageButtonTitle")}
@@ -515,7 +529,7 @@ export const CaptureComposer = ({
   if (variant === "card") {
     const hasDeadline = Boolean(values.deadline);
     return (
-      <div className="rounded-xl border border-neutral-200 bg-white shadow-lg focus-within:border-violet-300">
+      <div inert={preview} className="rounded-xl border border-neutral-200 bg-white shadow-lg focus-within:border-violet-300">
         <form
           onSubmit={(event) => {
             event.preventDefault();
@@ -525,9 +539,10 @@ export const CaptureComposer = ({
         >
           {attachedPreviewBlock}
           <CaptureKeywordInput
+            data-tour="capture"
             ref={inputRef}
             parts={keywords}
-            autoFocus
+            autoFocus={!preview}
             value={rawText}
             onChange={(event) => onTextChange(event.target.value)}
             onPaste={onPaste}
@@ -539,7 +554,7 @@ export const CaptureComposer = ({
             disabled={disabled}
             maxLength={4_000}
             aria-label={tr("quickAdd.taskNameAria")}
-            textClassName="text-base font-medium leading-6"
+            textClassName={cn("text-base font-medium leading-6", preview && "max-sm:text-sm")}
             className="w-full text-neutral-900"
           />
           <textarea
@@ -558,7 +573,7 @@ export const CaptureComposer = ({
           <p className="min-h-4 text-[11px] text-neutral-400">
             {readingImage ? <span className="inline-flex items-center gap-1 text-violet-500"><Sparkles className="h-3 w-3 animate-pulse" aria-hidden="true" />{tr("import.reading")}</span> : analyzing ? <span className="inline-flex items-center gap-1 text-violet-500"><Sparkles className="h-3 w-3 animate-pulse" aria-hidden="true" />{tr("quickAdd.aiReading")}</span> : hint}
           </p>
-          <div className="flex flex-wrap items-center gap-1.5 pb-3">
+          <div data-tour="review" className="flex flex-wrap items-center gap-1.5 pb-3">
             <PickerChip icon={CalendarDays} label={values.deadline ? formatDeadlinePreview(values.deadline) : tr("quickAdd.field.deadline")} active={hasDeadline} onClear={() => setField("deadline", null)}>
               <DeadlineEditor key={`deadline:${JSON.stringify(values.deadline)}`} value={values.deadline} onChange={(value) => setField("deadline", value)} />
             </PickerChip>

@@ -52,6 +52,7 @@ import { useCalendarCreateCard } from "../_hooks/use-calendar-create-card";
 import { useCalendarDayViewCreate } from "../_hooks/use-calendar-day-view-create";
 import { useCalendarRealtime } from "../_hooks/use-calendar-realtime";
 import { useCalendarState } from "../_hooks/use-calendar-state";
+import { useGuestTour } from "@/components/onboarding/guest-tour";
 import { CalendarDayTimeline } from "./calendar-day-timeline";
 import { CalendarDayView } from "./calendar-day-view";
 import { CalendarEmptyState } from "./calendar-empty-state";
@@ -104,13 +105,14 @@ export const BoardCalendarView = ({
     setCreateDueValue,
     createListId,
     setCreateListId,
-    isUnscheduledCollapsed,
+    isUnscheduledCollapsed: collapsed,
     setIsUnscheduledCollapsed,
     goToPrevious,
     goToNext,
     goToToday,
     changeViewMode,
   } = useCalendarState({ boardId, defaultUnscheduledCollapsed, lists });
+  const isUnscheduledCollapsed = useGuestTour().target === "schedule" ? false : collapsed;
   const suppressClickRef = useRef(false);
   const filters = useBoardFilters((state) =>
     state.filtersByBoardId[boardId] ?? emptyBoardFilters,

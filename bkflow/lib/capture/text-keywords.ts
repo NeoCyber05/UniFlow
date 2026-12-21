@@ -2,7 +2,7 @@ import type { QuickAddCourse } from "@/lib/my-tasks/parse-quick-add";
 
 type CaptureTextPart = { text: string; kind?: "course" | "due" };
 
-const relativeDay = /(?:hôm\s+nay|ngày\s+mai|(?:sáng|chiều|tối|đêm)\s+(?:nay|mai)|mai|mốt|thứ\s+[2-7]|chủ\s+nhật)/.source;
+const relativeDay = /(?:hôm\s+nay|ngày\s+mai|(?:sáng|chiều|tối|đêm)\s+(?:nay|mai)|mai|mốt|thứ\s+[2-7]|chủ\s+nhật(?:\s+này)?|cn\s+này)/.source;
 const clock = /(?:[01]?\d|2[0-3])(?:h(?:[0-5]\d)?|:[0-5]\d|\s+giờ(?:\s+[0-5]?\d(?:\s+phút)?)?)(?:\s+(?:sáng|trưa|chiều|tối|đêm)(?:\s+(?:nay|mai))?)?/.source;
 const dateTag = /@(?:nay|mai|cn|t[2-7]|\d{1,2}\/\d{1,2})/.source;
 const word = /[\p{L}\p{M}\p{N}_]/u.source;

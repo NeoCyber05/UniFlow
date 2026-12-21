@@ -16,6 +16,7 @@ import { TaskGroupSection } from "@/components/my-tasks/task-group-section";
 import { TodoInsights } from "@/components/my-tasks/todo-insights";
 import { ViewSkeleton } from "@/components/view-skeleton";
 import { useBoardCourses } from "@/hooks/use-board-courses";
+import { useGuestTour } from "@/components/onboarding/guest-tour";
 import { emptyBoardFilters, useBoardFilters } from "@/hooks/use-board-filters";
 import { useTodoTasks } from "@/hooks/use-my-tasks";
 import { useTaskPanelParam } from "@/hooks/use-task-panel-param";
@@ -102,6 +103,7 @@ export const BoardListView = ({
 
   const [openByGroup, setOpenByGroup] = useLocalStorage<Record<string, boolean>>(TODO_GROUPS_STORAGE_KEY, {});
   const [adding, setAdding] = useState(false);
+  const { previewCapture } = useGuestTour();
 
   // Một ô thêm duy nhất, vào cột "Cần làm" (hoặc cột đầu); cột "Xong" không nhận việc mới
   const addableLists = lists.filter((list) => getListStatus(list.title) !== "done");
@@ -216,8 +218,9 @@ export const BoardListView = ({
             </div>
           )}
 
-          {canEdit && (adding ? (
+          {canEdit && (adding || previewCapture ? (
             <QuickAddBar
+              key={previewCapture ? "preview" : "draft"}
               variant="card"
               boardId={boardId}
               listId={targetListId}
@@ -229,6 +232,7 @@ export const BoardListView = ({
             />
           ) : (
             <button
+              data-tour="add"
               type="button"
               onClick={() => setAdding(true)}
               className="glass-row flex w-full items-center gap-2 rounded-lg border border-border px-4 py-3.5 text-left text-sm text-muted-foreground transition-colors hover:border-slate-400 hover:bg-card/95 focus-visible:outline-2 focus-visible:outline-ring"

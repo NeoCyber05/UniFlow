@@ -116,7 +116,7 @@ export const AiScheduleDialog = ({ boardId, cards, disabled }: Props) => {
   return (
     <Dialog.Root open={open} onOpenChange={value => { if (!busy) setOpen(value); }}>
       <Dialog.Trigger asChild>
-        <Button type="button" disabled={disabled || eligibleCards.length === 0} className="h-10 w-full justify-between gap-2 px-3 shadow-sm">
+        <Button data-tour="schedule" type="button" disabled={disabled || eligibleCards.length === 0} className="h-10 w-full justify-between gap-2 px-3 shadow-sm">
           <span className="inline-flex items-center gap-2"><WandSparkles aria-hidden="true" /> {tr("calendar.ai.title")}</span>
           <ArrowRight aria-hidden="true" className="size-3.5 opacity-70" />
         </Button>

@@ -16,9 +16,10 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 
-import { Settings } from "lucide-react";
+import { BookOpen, Settings } from "lucide-react";
 
 import { MobileSidebar } from "./mobile-sidebar";
+import { useGuestTour } from "@/components/onboarding/guest-tour";
 import { NotificationsPopover } from "@/components/notifications-popover";
 import { NotificationToasts } from "@/components/notifications/notification-toasts";
 import { RealtimeNotificationSync } from "@/components/notifications/realtime-notification-sync";
@@ -30,6 +31,7 @@ const UserMenu = () => {
   const { user } = useUser();
   const navigate = useNavigate();
   const settingsModal = useSettingsModal();
+  const { replay } = useGuestTour();
 
   if (!user) return null;
 
@@ -74,6 +76,12 @@ const UserMenu = () => {
           </div>
         </DropdownMenuLabel>
         <DropdownMenuSeparator />
+        {replay && (
+          <DropdownMenuItem onSelect={replay} className="cursor-pointer">
+            <BookOpen className="mr-2 h-4 w-4" />
+            {tr("tour.guide")}
+          </DropdownMenuItem>
+        )}
         <DropdownMenuItem
           onClick={() => settingsModal.onOpen()}
           className="cursor-pointer"
@@ -110,7 +118,6 @@ const useAssistantShortcut = () => {
 
 export const Navbar = () => {
     useAssistantShortcut();
-    const { user } = useUser();
     return (
         <nav aria-label={tr("navbar.toolbar")} className="fixed z-50 top-0 px-4 md:px-6 w-full h-14 border-b border-border glass-surface flex items-center justify-between gap-x-3">
             <RealtimeNotificationSync />
@@ -136,11 +143,6 @@ export const Navbar = () => {
 
             {/* Right Section */}
             <div className="flex items-center gap-x-3 shrink-0">
-                {user?.isAnonymous && (
-                  <span className="hidden sm:inline-flex items-center rounded-full border border-violet-500/20 bg-violet-500/10 px-2.5 py-0.5 text-[11px] font-medium text-violet-700 dark:text-violet-300">
-                    {tr("guest.badge")}
-                  </span>
-                )}
                 <NotificationsPopover />
                 <UserMenu />
             </div>

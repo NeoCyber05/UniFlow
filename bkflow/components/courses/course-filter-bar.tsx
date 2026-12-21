@@ -199,6 +199,7 @@ export const CourseFilterBar = ({ boardId, canEdit, tone = "dark" }: CourseFilte
         >
           <PopoverPrimitive.Trigger asChild>
             <button
+              data-tour="timeline"
               type="button"
               className={cn(
                 "flex h-7 items-center gap-1.5 rounded-full px-3 text-xs font-semibold transition-colors duration-200",

@@ -333,7 +333,7 @@ export const BoardGraphView = ({ boardId, lists, currentMemberRole, plan: savedP
                 />
               </div>
 
-              <div className="flex shrink-0 items-center gap-1.5">
+              <div data-tour="priority" className="flex shrink-0 items-center gap-1.5">
                 <motion.button
                   type="button"
                   whileTap={{ scale: scale.press, transition: press }}

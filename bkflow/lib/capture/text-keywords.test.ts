@@ -12,6 +12,17 @@ test("highlights the course and full deadline in Vietnamese capture text", () =>
   ]);
 });
 
+test("keeps the Sunday evening deadline together in the guest example", () => {
+  assert.deepEqual(splitCaptureKeywords("Nộp bài Học máy lúc 8h tối CN này", [
+    { id: "ml", code: "IT3190", name: "Học máy" },
+  ]), [
+    { text: "Nộp bài " },
+    { text: "Học máy", kind: "course" },
+    { text: " lúc " },
+    { text: "8h tối CN này", kind: "due" },
+  ]);
+});
+
 test("uses configured course names and preserves punctuation and spacing", () => {
   assert.deepEqual(splitCaptureKeywords("Ôn (Toán 2),  @mai", [
     { id: "math", code: "MA2", name: "Toán 2" },

@@ -6,6 +6,7 @@ import type { loadDashboard } from "@/server/views/dashboard";
 import { AppearanceProvider } from "@/components/providers/appearance-provider";
 import { Navbar } from "@/app/(platform)/(dashboard)/_components/navbar";
 import { OnboardingTour } from "@/components/onboarding/onboarding-tour";
+import { GuestTour } from "@/components/onboarding/guest-tour";
 import { SettingsDialog } from "@/components/settings/settings-dialog";
 import { skeletonForPath, ViewLoadError, ViewSkeleton } from "@/components/view-skeleton";
 
@@ -31,17 +32,20 @@ const PrefetchRouteViews = ({ userId }: { userId: string | null }) => {
 };
 
 export default function DashboardLayoutRoute() {
-  const { userId } = useAuth();
+  const { userId, isAnonymous } = useAuth();
   const { data, isError, error, refetch } = useView<DashboardView>("/dashboard", { userId, enabled: Boolean(userId) });
   const { pathname } = useLocation();
 
+  const workspace = <><Navbar /><Outlet /></>;
   const content = isError && (!data || isUnavailableViewError(error)) ? (
     <ViewLoadError retry={refetch} />
   ) : data ? (
     <AppearanceProvider key={userId} initialAppearance={data.appearance}>
-      <Navbar />
-      <Outlet />
-      <OnboardingTour key={userId} />
+      {isAnonymous && userId ? (
+        <GuestTour userId={userId}>{workspace}</GuestTour>
+      ) : (
+        <>{workspace}<OnboardingTour key={userId} /></>
+      )}
       <SettingsDialog />
     </AppearanceProvider>
   ) : (
