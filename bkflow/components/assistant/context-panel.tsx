@@ -39,7 +39,7 @@ const PendingRow = ({ entry, boardId }: { entry: ProposalEntry; boardId: string 
           </div>
         </div>
       </div>
-      {open ? <div className="space-y-2 rounded-lg bg-muted/50 p-2 text-xs"><ProposalPreview proposal={proposal} /></div> : null}
+      {open ? <div className="space-y-2 rounded-lg bg-muted/50 p-2 text-xs"><ProposalPreview proposal={proposal} boardId={boardId} /></div> : null}
       {error ? <p role="alert" className="text-xs text-destructive">{error}</p> : null}
       <div className="flex gap-2 pl-[38px]">
         <Button type="button" size="sm" disabled={busy || !canApply} onClick={() => void apply()}>{busy ? tr("aiAssistant.applying") : tr("aiAssistant.agree")}</Button>

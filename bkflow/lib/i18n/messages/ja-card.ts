@@ -487,7 +487,7 @@ export const jaCard: Record<CardMessageKey, string> = {
   "aiAssistant.op.replace_content": "内容の削除・置換",
   "aiAssistant.prop.createDeadlineCard": "新しいタスクを作成",
   "aiAssistant.prop.createRecurringSchedule": "定期予定を作成",
-  "aiAssistant.prop.batchCreateCards": "複数タスクを作成",
+  "aiAssistant.prop.batchCreateCards": "タスクを{count}件作成",
   "aiAssistant.prop.createCardChecklist": "チェックリストを追加",
   "aiAssistant.prop.moveCard": "リストを移動",
   "aiAssistant.prop.archiveCard": "カードをアーカイブ",

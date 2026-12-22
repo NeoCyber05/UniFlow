@@ -29,6 +29,14 @@ const SCENARIOS: Record<string, Scenario> = {
         { type: "note", id: "n1", title: "Kế hoạch đồ án tốt nghiệp", subtitle: "Trang ghi chú riêng", href: "/pages/n1" },
         { type: "card", id: "c2", title: "Bài tập lớn OOP", subtitle: "Học kỳ 2026.1 · Đang làm", href: "/board/demo?cardId=c2" },
       ] }],
+      ["batchCreateCards", { ok: true, action: "proposal", tool: "batchCreateCards", operation: "batch_update", policy: "preview", confirmation: null,
+        input: { cards: [
+          { title: "Nộp báo cáo thực nghiệm Học máy (CNN vs MobileNet)", dueDate: "2026-12-24T23:59:00+07:00", courseId: "k1", courseName: "IT3190 Học máy", labels: ["Đồ án"] },
+          { title: "Chấm checkpoint Lập trình Mobile", dueDate: "2026-12-24T23:59:00+07:00", courseId: "k2", courseName: "IT4785 Lập trình Mobile", labels: ["Thực hành", "Gấp"] },
+          { title: "Nộp bản thảo Báo cáo nghiên cứu tốt nghiệp 2", dueDate: "2027-01-05T17:00:00+07:00", courseName: "IT4992 Báo cáo nghiên cứu tốt nghiệp 2", labels: ["Đồ án"] },
+          { title: "Chốt giờ họp nhóm" },
+        ] },
+        target: null, context: null, edit: null }],
     ],
     answer: `Tuần này bạn có **3 deadline** cần chú ý:
 

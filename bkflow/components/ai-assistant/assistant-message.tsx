@@ -21,13 +21,16 @@ import {
 import { useMemo, useState } from "react";
 
 import { Button } from "@/components/ui/button";
+import { useBoardCourse } from "@/hooks/use-board-courses";
 import type { BoardAssistantUIMessage } from "@/lib/ai/assistant/agent";
 import { answerDurationMs, collectSources, sourcesFromTool, splitFollowUps } from "@/lib/ai/assistant/chat-ui";
 import { isChoiceOutput } from "@/lib/ai/assistant/choice-tool";
 import type { AiOperation, AiProposal } from "@/lib/ai/assistant/policy";
 import type { AssistantMutationOutput } from "@/lib/ai/assistant/tools";
+import { getCourseColor, getCourseShortLabel } from "@/lib/courses/course-colors";
 import { intlDateFormat, tr } from "@/lib/i18n";
 import type { CardMessageKey } from "@/lib/i18n/messages/vi-card";
+import { cn } from "@/lib/utils";
 import { formatEditValues } from "@/web/lib/assistant-context";
 
 import { AiAnswer } from "./ai-answer";
@@ -122,12 +125,21 @@ const FREQUENCY_KEYS: Record<string, CardMessageKey> = {
 const DATE_FIELDS = new Set(["dueDate", "startDate"]);
 const formatDate = (value: string) => intlDateFormat({ dateStyle: "short", timeStyle: "short" }).format(new Date(value));
 
+type ProposedCard = { title: string; dueDate?: string; courseId?: string; courseName?: string; labels?: string[] };
+const proposedCards = (proposal: AiProposal) => (proposal.input.cards ?? []) as ProposedCard[];
+
+const formatDue = (value: string) => {
+  const date = new Date(value);
+  const day = intlDateFormat({ weekday: "short", day: "2-digit", month: "2-digit", ...(date.getFullYear() !== new Date().getFullYear() && { year: "numeric" }) }).format(date);
+  return `${day} · ${intlDateFormat({ hour: "2-digit", minute: "2-digit" }).format(date)}`;
+};
+
 /** Tên, icon và nội dung xem trước của một đề xuất; dùng cho thẻ trong chat và hàng ở cột "Chờ duyệt". */
 export const describeProposal = (proposal: AiProposal) => {
   const input = proposal.input;
   const heading = proposal.edit
     ? tr(OPERATION_LABEL_KEYS[proposal.operation])
-    : tr(PROPOSAL_HEADING_KEYS[proposal.tool] ?? OPERATION_LABEL_KEYS[proposal.operation]);
+    : tr(PROPOSAL_HEADING_KEYS[proposal.tool] ?? OPERATION_LABEL_KEYS[proposal.operation], { count: proposedCards(proposal).length });
   const name = typeof input.title === "string" ? input.title : proposal.target?.title;
   const rows = Object.entries(FIELD_LABEL_KEYS).flatMap(([key, labelKey]) => {
     const value = input[key];
@@ -146,24 +158,44 @@ export const describeProposal = (proposal: AiProposal) => {
     rows.push([tr("assistant.proposal.labels"), (input.labels as string[]).join(", ")]);
   }
   if (proposal.target) rows.unshift([tr("aiAssistant.field.card"), proposal.target.title]);
-  const items = [
-    ...((input.checklistItems ?? input.items ?? []) as string[]),
-    ...((input.cards ?? []) as { title: string; dueDate?: string; courseName?: string; labels?: string[] }[]).map((card) => {
-      const meta = [
-        card.courseName,
-        card.dueDate ? formatDate(card.dueDate) : undefined,
-        card.labels?.length ? card.labels.join(", ") : undefined,
-      ].filter(Boolean).join(" · ");
-      return meta ? `${card.title} (${meta})` : card.title;
-    }),
-  ];
+  const items = (input.checklistItems ?? input.items ?? []) as string[];
   const icon = proposal.edit ? PencilLine : PROPOSAL_ICONS[proposal.tool] ?? Sparkles;
   return { heading, name, rows, items, icon };
 };
 
+const CHIP = "inline-flex max-w-full items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-medium ring-1 ring-inset";
+const NEUTRAL_CHIP = "bg-muted text-muted-foreground ring-border";
+
+/** Một việc sắp tạo, trông như thẻ sẽ nằm trên bảng. */
+const ProposedCardRow = ({ card, boardId }: { card: ProposedCard; boardId?: string }) => {
+  const course = useBoardCourse(boardId, card.courseId);
+  const courseLabel = course ? getCourseShortLabel(course) : card.courseName?.trim();
+  return (
+    <li className="flex items-start gap-2.5 rounded-lg border bg-background p-2.5 shadow-xs">
+      <span aria-hidden="true" className="mt-0.5 size-4 shrink-0 rounded-full border-2 border-muted-foreground/35" />
+      <div className="min-w-0 flex-1 space-y-1.5">
+        <p className="break-words text-sm font-medium leading-snug text-foreground">{card.title}</p>
+        <div className="flex flex-wrap items-center gap-x-2 gap-y-1.5">
+          {courseLabel ? (
+            <span title={course?.name ?? courseLabel} className={cn(CHIP, course ? getCourseColor(course.color).chip : NEUTRAL_CHIP)}>
+              <span className="truncate">{courseLabel}</span>
+            </span>
+          ) : null}
+          <span className={cn("inline-flex items-center gap-1 text-xs tabular-nums", card.dueDate ? "font-medium text-foreground" : "text-muted-foreground")}>
+            <CalendarClock aria-hidden="true" className="size-3.5 text-muted-foreground" />
+            {card.dueDate ? formatDue(card.dueDate) : tr("aiAssistant.noDue")}
+          </span>
+          {card.labels?.map((label) => <span key={label} className={cn(CHIP, NEUTRAL_CHIP)}>{label}</span>)}
+        </div>
+      </div>
+    </li>
+  );
+};
+
 /** Phần xem trước của đề xuất: các trường thay đổi, danh sách việc, hoặc trước → sau khi sửa thẻ. */
-export const ProposalPreview = ({ proposal }: { proposal: AiProposal }) => {
+export const ProposalPreview = ({ proposal, boardId }: { proposal: AiProposal; boardId?: string }) => {
   const { rows, items } = describeProposal(proposal);
+  const cards = proposedCards(proposal);
   if (proposal.edit) {
     return (
       <dl className="grid gap-2 sm:grid-cols-2">
@@ -182,6 +214,7 @@ export const ProposalPreview = ({ proposal }: { proposal: AiProposal }) => {
         </dl>
       ) : null}
       {items.length > 0 ? <ul className="list-disc space-y-0.5 pl-4">{items.map((item, index) => <li key={index}>{item}</li>)}</ul> : null}
+      {cards.length > 0 ? <ul className="space-y-1.5">{cards.map((card, index) => <ProposedCardRow key={index} card={card} boardId={boardId} />)}</ul> : null}
     </>
   );
 };
@@ -220,7 +253,7 @@ const ProposalCard = ({ proposal, toolCallId, boardId, destinationLabel, onOpenC
         <Button type="button" size="sm" variant="ghost" disabled={busy} onClick={dismiss}>{tr("aiAssistant.skip")}</Button>
       </>}
     >
-      {open ? <ProposalPreview proposal={proposal} /> : null}
+      {open ? <ProposalPreview proposal={proposal} boardId={boardId} /> : null}
       {proposal.confirmation === "explicit" ? <p className="text-amber-700 dark:text-amber-400">{tr("aiAssistant.hardToUndoWarn")}</p> : null}
       {error ? <p role="alert" className="text-destructive">{error}</p> : null}
     </ResultCard>

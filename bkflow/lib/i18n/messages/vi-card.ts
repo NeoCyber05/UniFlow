@@ -485,7 +485,7 @@ export const viCard = {
   "aiAssistant.op.replace_content": "Xóa hoặc thay nội dung",
   "aiAssistant.prop.createDeadlineCard": "Tạo việc mới",
   "aiAssistant.prop.createRecurringSchedule": "Tạo lịch lặp lại",
-  "aiAssistant.prop.batchCreateCards": "Tạo nhiều việc",
+  "aiAssistant.prop.batchCreateCards": "Tạo {count} việc",
   "aiAssistant.prop.createCardChecklist": "Thêm checklist",
   "aiAssistant.prop.moveCard": "Chuyển cột",
   "aiAssistant.prop.archiveCard": "Lưu trữ thẻ",
