@@ -1,11 +1,21 @@
+import type { CSSProperties } from "react";
+
+import { Robot } from "@/components/mascot";
 import { tr, useLocale } from "@/lib/i18n";
 
 import "./auth-showcase.css";
 
-const CONTOURS = Array.from({ length: 22 }, (_, i) => {
-  const y = 40 + i * 42;
-  return `M-60 ${y} C 180 ${y - (60 + i * 3)}, 420 ${y + (70 - i * 2)}, 860 ${y - 40 + i}`;
-});
+// Class blocks on the timetable backdrop: [day column, first row, rows]. Kept near the edges, clear of the text.
+const CLASS_BLOCKS = [[5, 0, 1], [6, 2, 2], [0, 5, 2], [6, 7, 2], [1, 9, 1], [4, 9, 2]];
+
+/** Faint week timetable behind the sign-in showcase and the guest loading screen. */
+export const TimetableBackdrop = () => (
+  <div className="bg week" aria-hidden="true">
+    {CLASS_BLOCKS.map(([day, row, rows]) => (
+      <span key={`${day}-${row}`} style={{ "--d": day, "--t": row, "--h": rows } as CSSProperties} />
+    ))}
+  </div>
+);
 
 const ClockIcon = () => (
   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round">
@@ -36,94 +46,13 @@ const PhotoIcon = () => (
   </svg>
 );
 
-// AI assistant mascot (mint): pearl head, dark visor, glowing smile, holding a check card.
-const Robot = () => (
-  <svg className="bot" viewBox="0 0 160 160" fill="none" aria-hidden="true">
-    <defs>
-      <linearGradient id="as-pearl" x1="0" y1="0" x2=".3" y2="1">
-        <stop offset="0" stopColor="#ffffff" />
-        <stop offset=".55" stopColor="#eef0f6" />
-        <stop offset="1" stopColor="#c9cedb" />
-      </linearGradient>
-      <linearGradient id="as-visor" x1="0" y1="0" x2="0" y2="1">
-        <stop offset="0" stopColor="#262a3b" />
-        <stop offset="1" stopColor="#0a0c13" />
-      </linearGradient>
-      <linearGradient id="as-acc" x1="0" y1="0" x2="1" y2="1">
-        <stop offset="0" stopColor="#5eead4" />
-        <stop offset="1" stopColor="#10b981" />
-      </linearGradient>
-      <linearGradient id="as-card" x1="0" y1="0" x2="1" y2="1">
-        <stop offset="0" stopColor="#5eead4" stopOpacity=".95" />
-        <stop offset="1" stopColor="#10b981" stopOpacity=".85" />
-      </linearGradient>
-      <filter id="as-glow" x="-50%" y="-50%" width="200%" height="200%">
-        <feGaussianBlur stdDeviation="3" />
-      </filter>
-      <filter id="as-soft" x="-30%" y="-30%" width="160%" height="160%">
-        <feDropShadow dx="0" dy="6" stdDeviation="6" floodColor="#14b8a6" floodOpacity=".45" />
-      </filter>
-    </defs>
-    <ellipse className="shadow" cx="80" cy="150" rx="40" ry="5" fill="#000" opacity=".35" />
-    <g className="float" filter="url(#as-soft)">
-      <g className="antenna">
-        <path d="M80 34V20" stroke="url(#as-pearl)" strokeWidth="4" strokeLinecap="round" />
-        <circle cx="80" cy="15" r="9" fill="#5eead4" opacity=".45" filter="url(#as-glow)" />
-        <circle cx="80" cy="15" r="6" fill="url(#as-acc)" />
-        <circle cx="78" cy="13" r="1.8" fill="#fff" opacity=".9" />
-      </g>
-      <rect x="54" y="100" width="52" height="40" rx="20" fill="url(#as-pearl)" />
-      <circle cx="80" cy="118" r="4" fill="url(#as-acc)" opacity=".9" />
-      <rect x="40" y="104" width="18" height="30" rx="9" fill="url(#as-pearl)" transform="rotate(14 49 119)" />
-      <rect x="18" y="52" width="20" height="34" rx="10" fill="url(#as-pearl)" />
-      <rect x="22" y="58" width="9" height="22" rx="4.5" fill="#5eead4" opacity=".55" filter="url(#as-glow)" />
-      <rect x="22" y="58" width="9" height="22" rx="4.5" fill="url(#as-acc)" opacity=".85" />
-      <rect x="122" y="52" width="20" height="34" rx="10" fill="url(#as-pearl)" />
-      <rect x="129" y="58" width="9" height="22" rx="4.5" fill="url(#as-acc)" opacity=".85" />
-      <rect x="30" y="30" width="100" height="78" rx="36" fill="url(#as-pearl)" />
-      <path d="M44 42c10-8 30-11 44-10" stroke="#fff" strokeWidth="4" strokeLinecap="round" opacity=".9" />
-      <rect x="42" y="44" width="76" height="50" rx="24" fill="url(#as-visor)" />
-      <path d="M52 52c8-4 22-5 32-4" stroke="#fff" strokeOpacity=".14" strokeWidth="3" strokeLinecap="round" />
-      <g className="eyes">
-        <path d="M57 74q8-10 16 0M87 74q8-10 16 0" stroke="#5eead4" strokeWidth="7" strokeLinecap="round" opacity=".7" filter="url(#as-glow)" />
-        <path d="M57 74q8-10 16 0M87 74q8-10 16 0" stroke="#5eead4" strokeWidth="4.6" strokeLinecap="round" />
-      </g>
-      <circle cx="56" cy="83" r="4" fill="#10b981" opacity=".35" />
-      <circle cx="104" cy="83" r="4" fill="#10b981" opacity=".35" />
-      <g transform="rotate(-8 116 120)">
-        <rect x="94" y="98" width="46" height="42" rx="11" fill="url(#as-card)" />
-        <rect x="94" y="98" width="46" height="42" rx="11" stroke="#fff" strokeOpacity=".55" strokeWidth="1.5" />
-        <path d="M98 104h22" stroke="#fff" strokeOpacity=".35" strokeWidth="3" strokeLinecap="round" />
-        <path className="tick" pathLength={1} d="M105 120l7 7 15-15" stroke="#fff" strokeWidth="5" strokeLinecap="round" strokeLinejoin="round" />
-      </g>
-      <rect x="86" y="118" width="18" height="18" rx="9" fill="url(#as-pearl)" />
-    </g>
-  </svg>
-);
-
 /** Left panel of the sign-in page: animated "message / photo / apps -> AI -> tasks" flow. Decorative. */
 export const AuthShowcase = ({ className = "" }: { className?: string }) => {
   useLocale((s) => s.locale); // re-render on language switch
 
   return (
     <section className={`auth-show ${className}`}>
-      <div className="bg dots" aria-hidden="true" />
-      <div className="bg aurora" aria-hidden="true">
-        <span className="blob b1" />
-        <span className="blob b2" />
-        <span className="blob b3" />
-        <span className="blob b4" />
-        <span className="blob b5" />
-      </div>
-      <svg className="bg contours" viewBox="0 0 800 900" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
-        <g>
-          {CONTOURS.map((d) => (
-            <path key={d} d={d} />
-          ))}
-        </g>
-      </svg>
-      <div className="bg grain" aria-hidden="true" />
-      <div className="bg vignette" aria-hidden="true" />
+      <TimetableBackdrop />
 
       <div className="brand">
         <img src="/logo.svg" alt="" aria-hidden="true" />

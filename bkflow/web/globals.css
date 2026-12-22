@@ -530,8 +530,7 @@
   --color-violet-950: #16201a;
 }
 
-[data-accent="sky"],
-:root:has([data-guest-tour]) {
+[data-accent="sky"] {
   --color-violet-50: #f0f9ff;
   --color-violet-100: #e0f2fe;
   --color-violet-200: #bae6fd;

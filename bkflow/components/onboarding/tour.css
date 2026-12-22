@@ -1,0 +1,39 @@
+/* Guest tour and onboarding dialog. The blue timetable scene matches the sign-in and guest loading screens. */
+.tour-scene {
+  position: relative; overflow: hidden;
+  background:
+    linear-gradient(90deg, rgba(255, 255, 255, 0.08) 1px, transparent 1px) 0 0 / 41px 100%,
+    linear-gradient(rgba(255, 255, 255, 0.08) 1px, transparent 1px) 0 0 / 100% 41px,
+    linear-gradient(165deg, #2352d8, #1a3da6 60%, #17358f);
+}
+.tour-scene-step { display: grid; place-items: center; min-height: 190px; }
+.tour-scene-step .as-bot { --bot: 152px; }
+.tour-scene-welcome { height: 212px; }
+.tour-scene-welcome .as-bot { --bot: 176px; position: absolute; left: 50%; bottom: 10px; margin-left: -88px; }
+
+/* Welcome: the six things the tour will show float around the mascot. */
+.tour-chip { position: absolute; width: 58px; height: 50px; filter: drop-shadow(0 8px 12px rgba(6, 16, 66, 0.35)); animation: ob-float 3.6s ease-in-out infinite; }
+.tour-chip:nth-child(1) { left: 24px; top: 26px; rotate: -8deg; }
+.tour-chip:nth-child(2) { left: 76px; top: 86px; rotate: 5deg; animation-delay: -1.2s; }
+.tour-chip:nth-child(3) { left: 20px; top: 146px; rotate: -4deg; animation-delay: -2.3s; }
+.tour-chip:nth-child(4) { right: 50px; top: 24px; rotate: 7deg; animation-delay: -0.7s; }
+.tour-chip:nth-child(5) { right: 82px; top: 90px; rotate: -5deg; animation-delay: -1.9s; }
+.tour-chip:nth-child(6) { right: 24px; top: 144px; rotate: 6deg; animation-delay: -2.8s; }
+.tour-hand { transform-origin: 117px 119px; animation: tour-hand 5s linear infinite; }
+@keyframes tour-hand { to { transform: rotate(360deg); } }
+
+.tour-card { filter: drop-shadow(0 22px 36px rgba(9, 20, 66, 0.35)); }
+.tour-text { animation: tour-text 0.35s cubic-bezier(0.16, 1, 0.3, 1); }
+@keyframes tour-text { from { opacity: 0; transform: translateX(10px); } }
+
+/* Hidden until the spotlight has placed the card and set the side. */
+.tour-arrow { display: none; position: absolute; left: var(--arrow); width: 20px; height: 20px; margin-left: -10px; border-radius: 5px; rotate: 45deg; background: var(--card); }
+.tour-card[data-side="below"] .tour-arrow { display: block; top: -7px; }
+.tour-card[data-side="above"] .tour-arrow { display: block; bottom: -7px; }
+
+.tour-hole { position: absolute; width: 0; height: 0; border-radius: 14px; box-shadow: 0 0 0 3px #fff, 0 0 0 200vmax rgba(12, 24, 74, 0.42); }
+.tour-hole::after { content: ""; position: absolute; inset: -3px; border-radius: 17px; animation: tour-pulse 1.8s ease-out infinite; }
+@keyframes tour-pulse { from { box-shadow: 0 0 0 0 rgba(255, 226, 122, 0.95); } to { box-shadow: 0 0 0 16px rgba(255, 226, 122, 0); } }
+/* Not placed yet (welcome screen, or the next tab is still loading): dim the page, no ring. */
+.tour-hole:not([style]) { box-shadow: 0 0 0 200vmax rgba(12, 24, 74, 0.42); }
+.tour-hole:not([style])::after { display: none; }

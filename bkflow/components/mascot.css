@@ -1,0 +1,18 @@
+/* AI assistant mascot (components/mascot.tsx). */
+.as-bot { position: relative; width: var(--bot, 140px); height: var(--bot, 140px); overflow: visible; }
+.as-bot .float { animation: as-float 3.6s ease-in-out infinite; }
+@keyframes as-float { 50% { transform: translateY(-5px); } }
+.as-bot .shadow { transform-origin: 80px 150px; animation: as-shadow 3.6s ease-in-out infinite; }
+@keyframes as-shadow { 50% { transform: scaleX(0.86); opacity: 0.22; } }
+.as-bot .antenna { transform-origin: 80px 34px; animation: as-wiggle 3.6s ease-in-out infinite; }
+@keyframes as-wiggle { 0%, 100% { transform: rotate(0); } 20% { transform: rotate(-8deg); } 32% { transform: rotate(6deg); } 44% { transform: rotate(0); } }
+.as-bot .eyes { transform-origin: 80px 70px; animation: as-eyes 4.2s ease-in-out infinite; }
+@keyframes as-eyes { 0%, 88%, 100% { transform: scaleY(1); } 92% { transform: scaleY(0.15); } }
+.as-bot .tick { stroke-dasharray: 1; animation: as-tick 3.6s cubic-bezier(0.65, 0, 0.35, 1) infinite; }
+@keyframes as-tick { 0%, 25% { stroke-dashoffset: 1; } 50%, 90% { stroke-dashoffset: 0; } 100% { stroke-dashoffset: 1; } }
+.as-bot .arm-wave { transform-origin: 59px 113px; transform: rotate(112deg); animation: as-wave 1.5s ease-in-out infinite alternate; }
+@keyframes as-wave { from { transform: rotate(96deg); } to { transform: rotate(124deg); } }
+@media (prefers-reduced-motion: reduce) {
+  .as-bot * { animation: none !important; }
+  .as-bot .tick { stroke-dashoffset: 0; }
+}

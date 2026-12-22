@@ -4,12 +4,16 @@ import { useState } from "react";
 import { tr } from "@/lib/i18n";
 import { CheckCircle2 } from "lucide-react";
 
+import { Robot } from "@/components/mascot";
 import { ONBOARDING_ART } from "@/components/onboarding/onboarding-art";
+import { TOUR_PROPS } from "@/components/onboarding/tour-props";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { CAPTURE_EXTENSION_URL, CAPTURE_SITES } from "@/lib/capture/extension";
 import { cn } from "@/lib/utils";
 import { getCaptureExtensionVersion } from "@/web/lib/capture-bridge";
 import { useAuth } from "@/web/lib/auth";
+
+import "./tour.css";
 
 const STORAGE_PREFIX = "uniflow:onboarding:v1:";
 
@@ -20,18 +24,22 @@ const STEPS = [
   },
   {
     title: "onboarding.quickAddTitle",
+    held: "review",
     body: "onboarding.quickAddBody",
   },
   {
     title: "onboarding.calendarTitle",
+    held: "schedule",
     body: "onboarding.calendarBody",
   },
   {
     title: "onboarding.aiTitle",
+    held: "priority",
     body: "onboarding.aiBody",
   },
   {
     title: "onboarding.captureTitle",
+    held: "capture",
     body: "onboarding.captureBody",
     params: { sites: CAPTURE_SITES.join(", ") },
   },
@@ -74,14 +82,19 @@ export const OnboardingTour = () => {
 
   return (
     <Dialog open={open} onOpenChange={(next) => !next && close()}>
-      <DialogContent className="gap-0 overflow-hidden p-0 sm:max-w-md">
-        <div className="flex flex-col items-center gap-4 px-6 pb-2 pt-10 text-center">
-          <div className="flex h-44 w-full items-center justify-center rounded-2xl bg-gradient-to-b from-violet-50 to-violet-100/60 ring-1 ring-inset ring-violet-100">
-            <Art key={step} className="h-full w-auto p-2" />
+      <DialogContent className="gap-0 overflow-hidden p-0 sm:max-w-xl">
+        <div className="grid h-52 grid-cols-[176px_1fr] grid-rows-1" aria-hidden="true">
+          <div className="tour-scene tour-scene-step">
+            <Robot id="onboarding" wave={step === 0} held={"held" in current ? <g key={step} className="ob-pop">{TOUR_PROPS[current.held]}</g> : undefined} />
           </div>
+          <div className="flex min-w-0 items-center justify-center bg-violet-50 dark:bg-violet-950/40">
+            <Art key={step} className="h-full w-auto p-4" />
+          </div>
+        </div>
+        <div className="flex flex-col items-center gap-4 px-8 pb-2 pt-6 text-center">
           <div className="space-y-2">
-            <DialogTitle className="text-lg font-semibold">{current.title}</DialogTitle>
-            <DialogDescription className="text-sm leading-6 text-muted-foreground">{current.body}</DialogDescription>
+            <DialogTitle className="text-xl font-bold tracking-tight">{tr(current.title)}</DialogTitle>
+            <DialogDescription className="text-balance text-[15px] leading-relaxed text-muted-foreground">{tr(current.body, "params" in current ? current.params : undefined)}</DialogDescription>
           </div>
 
           {isLast && (

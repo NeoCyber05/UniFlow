@@ -16,6 +16,7 @@ import {
 } from "lucide-react";
 import { motion, AnimatePresence } from "motion/react";
 
+import { Robot } from "@/components/mascot";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -170,62 +171,6 @@ export const AuthForm = ({ mode: initialMode, next, compact = false }: AuthFormP
   // Shared by the compact card and the full page.
   const formBody = (
     <>
-      {/* Quick Guest Demo Entry — quiet surface card so the primary login button keeps hierarchy */}
-      <button
-        type="button"
-        onClick={() => void tryAsGuest()}
-        disabled={anyBusy}
-        className={`group flex w-full cursor-pointer items-center gap-3 rounded-xl border border-border/80 bg-muted/35 px-3.5 text-left transition-all hover:border-foreground/20 hover:bg-muted/65 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-60 ${
-          compact ? "mb-4 py-2.5" : "mb-5 mt-6 py-2.5"
-        }`}
-      >
-        <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-primary/12 text-primary ring-1 ring-inset ring-primary/15 transition-colors group-hover:bg-primary/18">
-          {guestBusy ? (
-            <Loader2 className="size-4 animate-spin" aria-hidden="true" />
-          ) : (
-            <Sparkles className="size-4" aria-hidden="true" />
-          )}
-        </span>
-        <span className="min-w-0 flex-1">
-          <span className="block truncate text-sm font-medium leading-tight text-foreground">
-            {guestBusy ? tr("auth.tryGuestBusy") : tr("auth.tryGuest")}
-          </span>
-          <span className="mt-0.5 block truncate text-xs leading-tight text-muted-foreground">
-            {tr("auth.tryGuestHint")}
-          </span>
-        </span>
-        <ArrowRight
-          className="size-4 shrink-0 text-muted-foreground transition-transform group-hover:translate-x-0.5 group-hover:text-foreground"
-          aria-hidden="true"
-        />
-      </button>
-
-      {/* Mode Switcher Tabs */}
-      <div className={`grid grid-cols-2 rounded-xl bg-muted/60 p-1 text-xs font-semibold ${compact ? "mb-5" : "mb-5 text-[13px]"}`}>
-        {(["sign-in", "sign-up"] as const).map((tab) => {
-          const active = currentMode === tab;
-          return (
-            <button
-              key={tab}
-              type="button"
-              onClick={() => handleSwitchMode(tab)}
-              className={`relative flex cursor-pointer items-center justify-center rounded-lg py-2 transition-colors ${
-                active ? "font-bold text-foreground" : "text-muted-foreground hover:text-foreground"
-              }`}
-            >
-              {tab === "sign-in" ? tr("auth.tabSignIn") : tr("auth.tabSignUp")}
-              {active && (
-                <motion.div
-                  layoutId="auth-tab-pill"
-                  className="absolute inset-0 -z-10 rounded-lg bg-card shadow-xs"
-                  transition={{ type: "spring", bounce: 0.15, duration: 0.3 }}
-                />
-              )}
-            </button>
-          );
-        })}
-      </div>
-
       {/* Google OAuth Button */}
       <Button
         type="button"
@@ -300,13 +245,12 @@ export const AuthForm = ({ mode: initialMode, next, compact = false }: AuthFormP
               placeholder={tr("auth.passwordPlaceholder")}
               value={password}
               onChange={(e) => setPassword(e.target.value)}
-              className={`pl-9 pr-9 focus-visible:ring-violet-500 ${fieldClass}`}
+              className={`pl-9 pr-10 focus-visible:ring-violet-500 ${fieldClass}`}
             />
             <button
               type="button"
               onClick={() => setShowPassword(!showPassword)}
-              className="absolute right-3 top-1/2 -translate-y-1/2 p-0.5 text-muted-foreground transition-colors hover:text-foreground"
-              tabIndex={-1}
+              className="absolute right-0 top-0 flex h-full w-10 cursor-pointer items-center justify-center rounded-r-xl text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-500"
               aria-label={showPassword ? tr("auth.hidePasswordAria") : tr("auth.showPasswordAria")}
             >
               {showPassword ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
@@ -341,7 +285,7 @@ export const AuthForm = ({ mode: initialMode, next, compact = false }: AuthFormP
         {/* Submit Button */}
         <Button
           type="submit"
-          className={`group w-full rounded-xl bg-violet-600 font-semibold text-white shadow-md shadow-violet-600/25 transition-all hover:bg-violet-700 hover:shadow-lg hover:shadow-violet-600/30 active:scale-[0.99] ${
+          className={`group w-full rounded-xl bg-violet-600 font-semibold text-white transition-all hover:bg-violet-700 active:scale-[0.99] ${
             compact ? "h-10 text-xs sm:text-sm" : "h-11 text-sm"
           }`}
           disabled={anyBusy}
@@ -361,16 +305,45 @@ export const AuthForm = ({ mode: initialMode, next, compact = false }: AuthFormP
       </form>
 
       {/* Switch Helper */}
-      <p className={`text-center text-muted-foreground ${compact ? "mt-5 text-xs" : "mt-6 text-[13px]"}`}>
+      <p className={`text-center text-muted-foreground ${compact ? "mt-5 text-xs" : "mt-5 text-[13px]"}`}>
         {isSignUp ? tr("auth.alreadyHaveAccount") : tr("auth.noAccountYet")}{" "}
         <button
           type="button"
           onClick={() => handleSwitchMode(isSignUp ? "sign-in" : "sign-up")}
-          className="cursor-pointer font-semibold text-primary underline-offset-4 hover:underline"
+          className="cursor-pointer font-semibold text-violet-600 underline-offset-4 dark:text-violet-400 hover:underline"
         >
           {isSignUp ? tr("auth.switchSignIn") : tr("auth.switchSignUp")}
         </button>
       </p>
+
+      {/* Guest demo entry */}
+      <button
+        type="button"
+        onClick={() => void tryAsGuest()}
+        disabled={anyBusy}
+        className={`group relative flex w-full cursor-pointer items-center gap-3 rounded-2xl bg-violet-500/10 px-4 py-3 text-left transition-colors hover:bg-violet-500/16 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-500 disabled:pointer-events-none disabled:opacity-60 ${
+          compact ? "mt-5" : "mt-16"
+        }`}
+      >
+        {!compact && (
+          <span className="guest-peek" aria-hidden="true">
+            <Robot id="peek" />
+          </span>
+        )}
+        <span className="min-w-0 flex-1">
+          <span className="block text-sm font-semibold text-foreground">
+            {guestBusy ? tr("auth.tryGuestBusy") : tr("auth.tryGuest")}
+          </span>
+          <span className="mt-0.5 block text-[13px] leading-snug text-muted-foreground">{tr("auth.tryGuestHint")}</span>
+        </span>
+        <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-violet-600 text-white transition-transform group-hover:translate-x-0.5">
+          {guestBusy ? (
+            <Loader2 className="size-4 animate-spin" aria-hidden="true" />
+          ) : (
+            <ArrowRight className="size-4" aria-hidden="true" />
+          )}
+        </span>
+      </button>
     </>
   );
 
@@ -410,7 +383,7 @@ export const AuthForm = ({ mode: initialMode, next, compact = false }: AuthFormP
     <div className="grid min-h-dvh w-full bg-background lg:grid-cols-[58fr_42fr]">
       <AuthShowcase className="hidden lg:flex" />
 
-      <main className="auth-wash relative flex min-h-dvh flex-col px-6 py-6 sm:px-10">
+      <main className="relative flex min-h-dvh flex-col px-6 py-6 sm:px-10">
         <div className="flex items-center justify-between lg:justify-end">
           <div className="flex items-center gap-2 lg:hidden">
             <img src="/logo.svg" alt="" aria-hidden="true" className="size-8" />
@@ -432,7 +405,7 @@ export const AuthForm = ({ mode: initialMode, next, compact = false }: AuthFormP
             <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
               {isSignUp ? tr("auth.subtitleSignUp") : tr("auth.subtitleSignIn")}
             </p>
-            {formBody}
+            <div className="mt-8">{formBody}</div>
           </motion.div>
         </div>
 

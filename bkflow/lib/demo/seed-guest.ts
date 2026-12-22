@@ -594,28 +594,28 @@ export const seedGuestWorkspace = async (
     const rows = buildSeedRows({ userId, boardId, now, labelIdByTitle, courseIdByCode });
 
     try {
-      await db.workspace.create({
-        data: {
-          userId,
-          title: DEFAULT_WORKSPACE_TITLE,
-          color: "violet",
-          isCurrent: true,
-          board: {
-            create: {
-              id: boardId,
-              userId,
-              title: DEFAULT_WORKSPACE_TITLE,
-              boardType: BoardType.WORKSPACE,
-              ...boardImageData(),
-              labels: { createMany: { data: labelEntries } },
-              courses: { createMany: { data: courseEntries } },
-              lists: { createMany: { data: rows.listRows.map(({ id, title, order }) => ({ id, title, order })) } },
+      // One transaction: a concurrent call must see no workspace or a full board, or it would seed the cards twice.
+      await db.$transaction([
+        db.workspace.create({
+          data: {
+            userId,
+            title: DEFAULT_WORKSPACE_TITLE,
+            color: "violet",
+            isCurrent: true,
+            board: {
+              create: {
+                id: boardId,
+                userId,
+                title: DEFAULT_WORKSPACE_TITLE,
+                boardType: BoardType.WORKSPACE,
+                ...boardImageData(),
+                labels: { createMany: { data: labelEntries } },
+                courses: { createMany: { data: courseEntries } },
+                lists: { createMany: { data: rows.listRows.map(({ id, title, order }) => ({ id, title, order })) } },
+              },
             },
           },
-        },
-      });
-
-      await db.$transaction([
+        }),
         db.card.createMany({ data: rows.cardRows }),
         db.cardLabel.createMany({ data: rows.cardLabelRows, skipDuplicates: true }),
         db.cardUserState.createMany({ data: rows.cardUserStateRows, skipDuplicates: true }),
@@ -656,20 +656,20 @@ export const seedGuestWorkspace = async (
     const rows = buildSeedRows({ userId, boardId: newBoardId, now, labelIdByTitle, courseIdByCode });
 
     try {
-      await db.board.create({
-        data: {
-          id: newBoardId,
-          userId,
-          title: existingWorkspace.title,
-          workspaceId: existingWorkspace.id,
-          boardType: BoardType.WORKSPACE,
-          ...boardImageData(),
-          labels: { createMany: { data: labelEntries } },
-          courses: { createMany: { data: courseEntries } },
-          lists: { createMany: { data: rows.listRows.map(({ id, title, order }) => ({ id, title, order })) } },
-        },
-      });
       await db.$transaction([
+        db.board.create({
+          data: {
+            id: newBoardId,
+            userId,
+            title: existingWorkspace.title,
+            workspaceId: existingWorkspace.id,
+            boardType: BoardType.WORKSPACE,
+            ...boardImageData(),
+            labels: { createMany: { data: labelEntries } },
+            courses: { createMany: { data: courseEntries } },
+            lists: { createMany: { data: rows.listRows.map(({ id, title, order }) => ({ id, title, order })) } },
+          },
+        }),
         db.card.createMany({ data: rows.cardRows }),
         db.cardLabel.createMany({ data: rows.cardLabelRows, skipDuplicates: true }),
         db.cardUserState.createMany({ data: rows.cardUserStateRows, skipDuplicates: true }),
