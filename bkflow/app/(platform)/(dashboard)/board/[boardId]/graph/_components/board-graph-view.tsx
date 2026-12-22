@@ -485,7 +485,7 @@ export const BoardGraphView = ({ boardId, lists, currentMemberRole, plan: savedP
             <ol className="relative flex items-start gap-x-16 pb-2">
               {lanes.map((lane) => (
                 <li key={lane.key} className="flex items-start">
-                  <div className="w-72 shrink-0">
+                  <div data-tour={lane.isToday ? "plan" : undefined} className="w-72 shrink-0">
                   <div className="mb-3 flex items-start gap-2">
                     <span
                       aria-hidden="true"

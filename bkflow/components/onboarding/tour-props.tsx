@@ -24,13 +24,14 @@ export const TOUR_PROPS = {
       <path d="m128.5 133 4 4 7-7.5" stroke="#fff" strokeWidth="3.5" strokeLinecap="round" strokeLinejoin="round" />
     </>
   ),
-  timeline: (
+  // Two day columns joined by an arrow, like the arranged graph page.
+  plan: (
     <>
       <Sheet />
-      <path d="M100 107h18" stroke="#2563eb" strokeWidth="7" strokeLinecap="round" />
-      <path d="M111 119h22" stroke="#f59e0b" strokeWidth="7" strokeLinecap="round" />
-      <path d="M104 131h16" stroke="#10b981" strokeWidth="7" strokeLinecap="round" />
-      <path d="M126 101v36" stroke="#ef4444" strokeWidth="2" strokeLinecap="round" />
+      <path d="M101 107h7M101 119h7M101 131h7" stroke="#2563eb" strokeWidth="8" strokeLinecap="round" />
+      <path d="M127 107h7" stroke="#f59e0b" strokeWidth="8" strokeLinecap="round" />
+      <path d="M127 119h7" stroke="#10b981" strokeWidth="8" strokeLinecap="round" />
+      <path d="M113 131c6 0 1-24 7-24m-3-3.5 3.5 3.5-3.5 3.5" stroke="#818cf8" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" />
     </>
   ),
   mail: (

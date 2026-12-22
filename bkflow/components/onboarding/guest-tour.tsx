@@ -15,9 +15,9 @@ import "./tour.css";
 const steps = [
   { target: "capture", page: "list", hint: "tour.captureHint" },
   { target: "review", page: "list", hint: "tour.reviewHint" },
-  { target: "timeline", page: "timeline", hint: "tour.timelineHint" },
   { target: "mail", page: "assistant", hint: "tour.mailHint" },
   { target: "priority", page: "graph", hint: "tour.priorityHint" },
+  { target: "plan", page: "graph", hint: "tour.planHint" },
   { target: "schedule", page: "calendar", hint: "tour.scheduleHint" },
 ] as const;
 
